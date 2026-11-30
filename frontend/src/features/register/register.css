@@ -4,7 +4,7 @@
   gap: var(--primitive-spacer-16);
   width: 100%;
   margin-inline: auto;
-  padding-top: var(--primitive-spacer-8);
+
   /* Room for the floating assistance button, over the end of the page otherwise */
   padding-bottom: var(--primitive-spacer-8);
 }

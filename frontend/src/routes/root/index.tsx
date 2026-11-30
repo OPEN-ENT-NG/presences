@@ -6,6 +6,7 @@ import {
   useEdificeClient,
 } from '@edifice.io/react';
 import { Outlet } from 'react-router-dom';
+import './root.css';
 
 export const Root = () => {
   const { init, currentApp } = useEdificeClient();
@@ -19,7 +20,9 @@ export const Root = () => {
           <Breadcrumb app={currentApp} />
         </AppHeader>
       )}
-      <Outlet />
+      <div className="content">
+        <Outlet />
+      </div>
     </Layout>
   );
 };
