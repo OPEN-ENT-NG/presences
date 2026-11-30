@@ -1,10 +1,12 @@
-name: frontend-react-check
+name: "React frontend"
 
 on:
   pull_request:
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-react-check.yml"
 
 permissions:
-  actions: read
   contents: read
 
 defaults:
@@ -13,11 +15,8 @@ defaults:
 
 jobs:
   check:
+    name: "lint, typecheck, test"
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [lint, typecheck, test]
     steps:
       - uses: actions/checkout@v4
 
@@ -32,5 +31,14 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/package.json
 
-      - run: pnpm install --no-frozen-lockfile
-      - run: pnpm exec nx ${{ matrix.target }}
+      - name: Install
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test:coverage
