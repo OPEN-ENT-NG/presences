@@ -51,6 +51,11 @@
   min-width: 0;
 }
 
+/* Override the default size of the avatar */
+.register-student .register-student__identity .register-student__avatar {
+  --edifice-avatar-size: 3.2rem;
+}
+
 .register-student__name {
   overflow: hidden;
   text-overflow: ellipsis;

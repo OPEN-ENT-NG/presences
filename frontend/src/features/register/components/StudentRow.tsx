@@ -14,11 +14,10 @@ export const StudentRow = ({ student }: { student: RegisterStudent }) => {
       data-testid={`presences-row-student-${student.id}`}
     >
       <div className="register-student__identity">
-        {/* Decorative: the name is written next to it */}
         <Avatar
+          className="register-student__avatar"
           alt=""
           src={getAvatarURL(student.id, 'user')}
-          size="sm"
           variant="circle"
           loading="lazy"
         />
