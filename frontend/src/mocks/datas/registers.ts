@@ -43,15 +43,12 @@ const mockStudent = (
   ...overrides,
 });
 
-const mockAbsence = (
+/** An event of the register entered by its teacher. */
+export const mockEvent = (
   registerId: number,
-  course: Course,
-  overrides: Partial<RegisterEvent> = {},
+  overrides: Partial<RegisterEvent> &
+    Pick<RegisterEvent, 'id' | 'type_id' | 'start_date' | 'end_date'>,
 ): RegisterEvent => ({
-  id: 9000 + registerId,
-  type_id: EventType.ABSENCE,
-  start_date: toEventDate(course.startDate),
-  end_date: toEventDate(course.endDate),
   comment: '',
   owner: {
     id: 'teacher-1',
@@ -68,6 +65,19 @@ const mockAbsence = (
   reason_id: null,
   ...overrides,
 });
+
+const mockAbsence = (
+  registerId: number,
+  course: Course,
+  overrides: Partial<RegisterEvent> = {},
+): RegisterEvent =>
+  mockEvent(registerId, {
+    id: 9000 + registerId,
+    type_id: EventType.ABSENCE,
+    start_date: toEventDate(course.startDate),
+    end_date: toEventDate(course.endDate),
+    ...overrides,
+  });
 
 /** CE1 A, in reverse alphabetical order like the API: the page has to sort. */
 const mockClassStudents = (): RegisterStudent[] => [
@@ -143,11 +153,22 @@ export const mockRegisterEmptyClass = mockRegister(
   [],
 );
 
-/** Registers by identifier: the API response does not contain it. */
-export const mockRegisters: Record<number, Register> = {
+const initialRegisters: Record<number, Register> = {
   [MOCK_REGISTER_MORNING_ID]: mockRegisterMorning,
   [MOCK_REGISTER_AFTERNOON_ID]: mockRegisterAfternoon,
   [MOCK_REGISTER_EMPTY_CLASS_ID]: mockRegisterEmptyClass,
+};
+
+/**
+ * Registers by identifier (the API response does not contain it). A copy the
+ * event handlers write to, like the database.
+ */
+export const mockRegisters: Record<number, Register> =
+  structuredClone(initialRegisters);
+
+/** Back to the initial registers, between two tests. */
+export const resetMockRegisters = () => {
+  Object.assign(mockRegisters, structuredClone(initialRegisters));
 };
 
 export const toCreatedRegister = (
