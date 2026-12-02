@@ -76,6 +76,72 @@
   gap: var(--primitive-spacer-16);
 }
 
+/* Presence selector: two joined segments, the checked one colored */
+
+.presence-selector {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.presence-selector__option {
+  position: relative;
+  margin: 0;
+  padding: var(--primitive-spacer-8) var(--primitive-spacer-16);
+  border: 1px solid var(--primitive-grey-300);
+  background-color: var(--primitive-white);
+  color: var(--primitive-text-color-default);
+  font-size: var(--primitive-font-size-small);
+  line-height: var(--primitive-font-lineheight-2xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.presence-selector__option--present {
+  border-radius: var(--primitive-border-radius-lg) 0 0
+    var(--primitive-border-radius-lg);
+}
+
+/* The borders overlap, like in the mockup */
+.presence-selector__option--absent {
+  margin-inline-start: -1px;
+  border-radius: 0 var(--primitive-border-radius-lg)
+    var(--primitive-border-radius-lg) 0;
+}
+
+.presence-selector__option:has(:checked) {
+  z-index: 1;
+  font-weight: var(--primitive-font-weight-bold);
+}
+
+.presence-selector__option--present:has(:checked) {
+  border-color: var(--primitive-success-300);
+  background-color: var(--primitive-success-200);
+  color: var(--primitive-success-700);
+}
+
+.presence-selector__option--absent:has(:checked) {
+  border-color: var(--primitive-danger-300);
+  background-color: var(--color-support-danger-200);
+  color: var(--color-support-danger-700);
+}
+
+.presence-selector__option:has(:focus-visible) {
+  z-index: 2;
+  outline: 2px solid var(--color-primary-default);
+  outline-offset: 2px;
+}
+
+/* Hidden but still focusable and read */
+.presence-selector__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
 /* Skeleton: block modifier + element, to win over the radius of the framework blocks */
 
 .register__students--skeleton,
@@ -128,18 +194,15 @@
     align-items: flex-end;
   }
 
-  .register-student {
-    padding: var(--primitive-spacer-8);
-  }
-
   /* Mobile: identity, then the buttons on their own line, aligned right */
-  .register-student--skeleton {
+  .register-student {
     flex-direction: column;
     align-items: stretch;
     gap: var(--primitive-spacer-8);
+    padding: var(--primitive-spacer-8);
   }
 
-  .register-student--skeleton .register-student__actions {
+  .register-student__actions {
     justify-content: flex-end;
   }
 
