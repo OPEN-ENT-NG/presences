@@ -1,0 +1,51 @@
+import { HttpResponse, http } from 'msw';
+import { CreateEventPayload } from '~/models/event';
+import { EventType } from '~/models/register';
+import { baseUrl } from '~/services/api';
+import { mockEvent, mockRegisters } from '../datas/registers';
+
+let nextEventId = 10000;
+
+/**
+ * MSW Handlers
+ * Mock HTTP methods for event service, writing to the mock registers
+ */
+export const eventHandlers = [
+  // Create an event; an absence also deletes the lateness and the departure
+  http.post(`${baseUrl}/events`, async ({ request }) => {
+    const body = (await request.json()) as CreateEventPayload;
+    const student = mockRegisters[body.register_id]?.students.find(
+      ({ id }) => id === body.student_id,
+    );
+    if (!student) {
+      return new HttpResponse(null, { status: 500 });
+    }
+    const event = mockEvent(body.register_id, {
+      id: nextEventId++,
+      type_id: body.type_id,
+      start_date: body.start_date,
+      end_date: body.end_date,
+    });
+    if (body.type_id === EventType.ABSENCE) {
+      student.events = student.events.filter(
+        ({ type_id }) =>
+          type_id !== EventType.LATENESS && type_id !== EventType.DEPARTURE,
+      );
+    }
+    student.events = [...student.events, event];
+    return HttpResponse.json({ id: event.id }, { status: 201 });
+  }),
+
+  // Delete an event
+  http.delete(`${baseUrl}/events/:id`, ({ params }) => {
+    const id = Number(params.id);
+    const student = Object.values(mockRegisters)
+      .flatMap((register) => register.students)
+      .find(({ events }) => events.some((event) => event.id === id));
+    if (!student) {
+      return new HttpResponse(null, { status: 404 });
+    }
+    student.events = student.events.filter((event) => event.id !== id);
+    return HttpResponse.json({});
+  }),
+];
