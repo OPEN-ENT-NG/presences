@@ -2,9 +2,9 @@ import { Avatar, useDirectory } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
 import forgoingError from '~/assets/icons/forgoing-error.svg';
 import { RegisterStudent } from '~/models/register';
-import { useStudentPresence } from '../hooks/useStudentPresence';
+import { useStudentAbsence } from '../hooks/useStudentAbsence';
 import { absenceOf } from '../utils/absence';
-import { PresenceSelector } from './PresenceSelector';
+import { AbsenceSelector } from './AbsenceSelector/AbsenceSelector';
 
 interface StudentRowProps {
   registerId: number;
@@ -13,7 +13,7 @@ interface StudentRowProps {
 
 export const StudentRow = ({ registerId, student }: StudentRowProps) => {
   const { t } = useTranslation('presences');
-  const { mutate } = useStudentPresence(registerId, student.id);
+  const { mutate } = useStudentAbsence(registerId, student.id);
   const absence = absenceOf(student);
   const { getAvatarURL } = useDirectory();
   const lastCourseAbsent = t('presences.register.last.course.absent');
@@ -42,7 +42,7 @@ export const StudentRow = ({ registerId, student }: StudentRowProps) => {
         )}
       </div>
       <div className="register-student__actions">
-        <PresenceSelector
+        <AbsenceSelector
           student={student}
           absent={!!absence}
           onChange={(absent) => {

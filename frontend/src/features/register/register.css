@@ -76,14 +76,14 @@
   gap: var(--primitive-spacer-16);
 }
 
-/* Presence selector: two joined segments, the checked one colored */
+/* Absence selector: two joined segments, the checked one colored */
 
-.presence-selector {
+.absence-selector {
   display: flex;
   flex-shrink: 0;
 }
 
-.presence-selector__option {
+.absence-selector__option {
   position: relative;
   margin: 0;
   padding: var(--primitive-spacer-8) var(--primitive-spacer-16);
@@ -96,43 +96,43 @@
   cursor: pointer;
 }
 
-.presence-selector__option--present {
+.absence-selector__option--present {
   border-radius: var(--primitive-border-radius-lg) 0 0
     var(--primitive-border-radius-lg);
 }
 
 /* The borders overlap, like in the mockup */
-.presence-selector__option--absent {
+.absence-selector__option--absent {
   margin-inline-start: -1px;
   border-radius: 0 var(--primitive-border-radius-lg)
     var(--primitive-border-radius-lg) 0;
 }
 
-.presence-selector__option:has(:checked) {
+.absence-selector__option:has(:checked) {
   z-index: 1;
   font-weight: var(--primitive-font-weight-bold);
 }
 
-.presence-selector__option--present:has(:checked) {
+.absence-selector__option--present:has(:checked) {
   border-color: var(--primitive-success-300);
   background-color: var(--primitive-success-200);
   color: var(--primitive-success-700);
 }
 
-.presence-selector__option--absent:has(:checked) {
+.absence-selector__option--absent:has(:checked) {
   border-color: var(--primitive-danger-300);
   background-color: var(--color-support-danger-200);
   color: var(--color-support-danger-700);
 }
 
-.presence-selector__option:has(:focus-visible) {
+.absence-selector__option:has(:focus-visible) {
   z-index: 2;
   outline: 2px solid var(--color-primary-default);
   outline-offset: 2px;
 }
 
 /* Hidden but still focusable and read */
-.presence-selector__input {
+.absence-selector__input {
   position: absolute;
   inset: 0;
   width: 100%;

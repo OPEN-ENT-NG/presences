@@ -5,7 +5,7 @@ import { EventType, Register, RegisterEvent } from '~/models/register';
 import { eventService } from '~/services/api';
 import { registerQueryOptions } from '~/services/queries/register';
 import {
-  PresenceChange,
+  AbsenceChange,
   addAbsence,
   removeAbsence,
   withStudentEvents,
@@ -50,13 +50,13 @@ const temporaryAbsence = (
  * the row changes at once and goes back to its previous state if the server
  * fails. The changes of a student run one after the other.
  */
-export const useStudentPresence = (registerId: number, studentId: string) => {
+export const useStudentAbsence = (registerId: number, studentId: string) => {
   const queryClient = useQueryClient();
   const toast = useToast();
   const { t } = useTranslation('presences');
   const { queryKey } = registerQueryOptions(registerId);
   // The register prefix matches the changes of every student
-  const registerMutationKey = ['register', registerId, 'presence'];
+  const registerMutationKey = ['register', registerId, 'absence'];
   const mutationKey = [...registerMutationKey, studentId];
 
   const getRegister = () => queryClient.getQueryData(queryKey);
@@ -71,7 +71,7 @@ export const useStudentPresence = (registerId: number, studentId: string) => {
     mutationKey,
     scope: { id: `register-${registerId}-student-${studentId}` },
 
-    mutationFn: async (change: PresenceChange) => {
+    mutationFn: async (change: AbsenceChange) => {
       const register = getRegister();
       if (!register) throw new Error('Register not loaded');
       if (change.absent) {
