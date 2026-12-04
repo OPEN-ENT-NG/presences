@@ -228,7 +228,7 @@ describe('marking a student absent', () => {
       ({ id }) => id === studentId,
     )?.events ?? [];
 
-  /** The presence choices of a student, found by its accessible name. */
+  /** The absence choices of a student, found by its accessible name. */
   const choicesOf = async (name: string) => {
     const group = await screen.findByRole('radiogroup', {
       name: `Présence de ${name}`,

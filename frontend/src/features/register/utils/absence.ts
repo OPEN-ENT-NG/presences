@@ -43,5 +43,5 @@ export const removeAbsence = (events: RegisterEvent[]) =>
   events.filter(({ type_id }) => type_id !== EventType.ABSENCE);
 
 /** `absenceId`: the absence seen when the student is marked present. */
-export type PresenceChange =
+export type AbsenceChange =
   { absent: true } | { absent: false; absenceId: number };
