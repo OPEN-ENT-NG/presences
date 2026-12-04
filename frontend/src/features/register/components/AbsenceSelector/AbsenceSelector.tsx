@@ -32,22 +32,27 @@ export const AbsenceSelector = ({
       })}
       className="absence-selector"
     >
-      {OPTIONS.map((option) => (
-        <label
-          key={option.key}
-          className={`absence-selector__option absence-selector__option--${option.key}`}
-        >
-          <input
-            type="radio"
-            name={`absence-${student.id}`}
-            className="absence-selector__input"
-            checked={absent === option.absent}
-            onChange={() => onChange(option.absent)}
-            data-testid={`presences-radio-${option.key}-${student.id}`}
-          />
-          {t(`presences.register.presence.${option.key}`)}
-        </label>
-      ))}
+      {OPTIONS.map((option) => {
+        const label = t(`presences.register.presence.${option.key}`);
+        return (
+          <label
+            key={option.key}
+            className={`absence-selector__option absence-selector__option--${option.key}`}
+          >
+            <input
+              type="radio"
+              name={`absence-${student.id}`}
+              className="absence-selector__input"
+              checked={absent === option.absent}
+              onChange={() => onChange(option.absent)}
+              data-testid={`presences-radio-${option.key}-${student.id}`}
+            />
+            <span className="absence-selector__label" data-text={label}>
+              {label}
+            </span>
+          </label>
+        );
+      })}
     </div>
   );
 };
