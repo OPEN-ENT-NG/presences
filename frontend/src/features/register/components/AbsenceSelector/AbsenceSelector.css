@@ -48,6 +48,23 @@
   color: var(--color-support-danger-700);
 }
 
+.absence-selector__label {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* This css trick reserves the bold width so checking an option does not shift the layout */
+.absence-selector__label::after {
+  content: attr(data-text);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: var(--primitive-font-weight-bold);
+  user-select: none;
+  pointer-events: none;
+}
+
 .absence-selector__option:has(:focus-visible) {
   z-index: 2;
   outline: 2px solid var(--color-primary-default);
