@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import './AbsenceSelector.css';
 import { RegisterStudent } from '~/models/register';
 
 interface AbsenceSelectorProps {
