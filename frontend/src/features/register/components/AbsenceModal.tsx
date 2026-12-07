@@ -8,7 +8,7 @@ import {
 } from '@edifice.io/react';
 import { IconError } from '@edifice.io/react/icons';
 import { useQuery } from '@tanstack/react-query';
-import { useId, useLayoutEffect, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RegisterStudent } from '~/models/register';
 import { absenceReasonsQueryOptions } from '~/services/queries/reason';
@@ -41,6 +41,7 @@ export const AbsenceModal = ({
   const student = students.find(({ id }) => id === studentId);
   const isOpen = !!student;
 
+  useEffect(() => close, [close]);
   useRestoreFocus(isOpen);
 
   if (!student) return null;
