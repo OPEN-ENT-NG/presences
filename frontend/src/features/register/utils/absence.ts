@@ -1,3 +1,4 @@
+import { RemarkOperation } from './remark';
 import {
   EventType,
   Register,
@@ -42,6 +43,7 @@ export const addAbsence =
 export const removeAbsence = (events: RegisterEvent[]) =>
   events.filter(({ type_id }) => type_id !== EventType.ABSENCE);
 
-/** `absenceId`: the absence seen when the student is marked present. */
+/** The ids are the ones seen when the student is marked present. */
 export type AbsenceChange =
-  { absent: true } | { absent: false; absenceId: number };
+  | { absent: true; reasonId: number | null; remark: RemarkOperation }
+  | { absent: false; absenceId: number; remarkId?: number };
