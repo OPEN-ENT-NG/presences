@@ -293,6 +293,20 @@ describe('marking a student absent', () => {
     expect(posts).toStrictEqual([]);
   });
 
+  it('does not reopen the absence modal after leaving the register with it open', async () => {
+    const { unmount } = openRegister(MOCK_REGISTER_MORNING_ID);
+    fireEvent.click((await choicesOf('PETIT Léa')).absent());
+    await absenceDialog();
+
+    unmount();
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    await choicesOf('PETIT Léa');
+
+    expect(
+      screen.queryByRole('dialog', { name: 'Ajout d’une absence' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows whether each student is present or absent', async () => {
     openRegister(MOCK_REGISTER_MORNING_ID);
 
