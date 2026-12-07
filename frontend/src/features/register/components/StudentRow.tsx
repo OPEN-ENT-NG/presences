@@ -2,8 +2,10 @@ import { Avatar, useDirectory } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
 import forgoingError from '~/assets/icons/forgoing-error.svg';
 import { RegisterStudent } from '~/models/register';
+import { useAbsenceModal } from '~/store/absenceModal';
 import { useStudentAbsence } from '../hooks/useStudentAbsence';
 import { absenceOf } from '../utils/absence';
+import { remarkOf } from '../utils/remark';
 import { AbsenceSelector } from './AbsenceSelector/AbsenceSelector';
 
 interface StudentRowProps {
@@ -14,6 +16,7 @@ interface StudentRowProps {
 export const StudentRow = ({ registerId, student }: StudentRowProps) => {
   const { t } = useTranslation('presences');
   const { mutate } = useStudentAbsence(registerId, student.id);
+  const openAbsenceModal = useAbsenceModal((state) => state.open);
   const absence = absenceOf(student);
   const { getAvatarURL } = useDirectory();
   const lastCourseAbsent = t('presences.register.last.course.absent');
@@ -46,8 +49,14 @@ export const StudentRow = ({ registerId, student }: StudentRowProps) => {
           student={student}
           absent={!!absence}
           onChange={(absent) => {
-            if (absent) mutate({ absent: true });
-            else if (absence) mutate({ absent: false, absenceId: absence.id });
+            if (absent) openAbsenceModal(student.id);
+            else if (absence) {
+              mutate({
+                absent: false,
+                absenceId: absence.id,
+                remarkId: remarkOf(student)?.id,
+              });
+            }
           }}
         />
       </div>

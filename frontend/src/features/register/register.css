@@ -76,6 +76,71 @@
   gap: var(--primitive-spacer-16);
 }
 
+/* Event card: a colored header over the fields of an event */
+
+.event-card {
+  overflow: hidden;
+  border: 2px solid var(--event-card-border-color);
+  border-radius: var(--primitive-border-radius-xl);
+  background-color: var(--event-card-background-color);
+}
+
+.event-card--absence {
+  --event-card-background-color: var(--color-support-danger-200);
+  --event-card-border-color: var(--primitive-danger-300);
+  --event-card-icon-color: var(--color-support-danger-700);
+}
+
+.event-card__header {
+  display: flex;
+  align-items: center;
+  gap: var(--primitive-spacer-8);
+  padding: var(--primitive-spacer-12) var(--primitive-spacer-16);
+}
+
+.event-card__icon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--event-card-icon-color);
+}
+
+.event-card .event-card__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  /* Body text in the mockup: block + element, to win over the heading style of the theme */
+  font-family: var(--edifice-body-font-family);
+  font-size: var(--primitive-font-size-default);
+  font-weight: var(--primitive-font-weight-bold);
+  line-height: var(--primitive-font-lineheight-xs);
+  color: var(--primitive-text-color-default);
+  text-transform: none;
+}
+
+.event-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--primitive-spacer-12);
+  padding: var(--primitive-spacer-8) var(--primitive-spacer-16)
+    var(--primitive-spacer-12);
+  border-top: 1px solid var(--event-card-background-color);
+  background-color: var(--primitive-white);
+}
+
+/* Absence modal */
+
+.absence-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--primitive-spacer-12);
+}
+
+.absence-modal__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--primitive-spacer-8);
+}
+
 /* Skeleton: block modifier + element, to win over the radius of the framework blocks */
 
 .register__students--skeleton {
