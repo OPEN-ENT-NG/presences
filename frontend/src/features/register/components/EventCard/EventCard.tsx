@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import './EventCard.css';
 import { ReactNode, useId } from 'react';
 
 export type EventCardVariant = 'absence' | 'lateness' | 'departure';
