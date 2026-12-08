@@ -1,0 +1,11 @@
+.absence-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--primitive-spacer-12);
+}
+
+.absence-modal__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--primitive-spacer-8);
+}
