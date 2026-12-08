@@ -1,8 +1,7 @@
 import {
-  AppHeader,
   Breadcrumb,
-  Layout,
   LoadingScreen,
+  PageLayout,
   useEdificeClient,
 } from '@edifice.io/react';
 import { Outlet } from 'react-router-dom';
@@ -14,16 +13,17 @@ export const Root = () => {
   if (!init) return <LoadingScreen position={false} />;
 
   return (
-    <Layout>
+    <PageLayout>
+      <PageLayout.Header />
       {currentApp && (
-        <AppHeader>
+        <PageLayout.Breadcrumb>
           <Breadcrumb app={currentApp} />
-        </AppHeader>
+        </PageLayout.Breadcrumb>
       )}
-      <div className="content">
+      <PageLayout.Content>
         <Outlet />
-      </div>
-    </Layout>
+      </PageLayout.Content>
+    </PageLayout>
   );
 };
 
