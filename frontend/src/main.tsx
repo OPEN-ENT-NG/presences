@@ -32,7 +32,7 @@ enableMocking().then(() => {
   root.render(
     <StrictMode>
       <Providers>
-        <EdificeThemeProvider>
+        <EdificeThemeProvider defaultTheme="neo">
           <RouterProvider router={router(queryClient)} />
         </EdificeThemeProvider>
       </Providers>
