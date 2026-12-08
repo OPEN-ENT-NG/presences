@@ -13,9 +13,10 @@ import { useTranslation } from 'react-i18next';
 import { RegisterStudent } from '~/models/register';
 import { absenceReasonsQueryOptions } from '~/services/queries/reason';
 import { useAbsenceModal } from '~/store/absenceModal';
-import { useStudentAbsence } from '../hooks/useStudentAbsence';
-import { remarkOf, remarkOperation } from '../utils/remark';
-import { EventCard } from './EventCard';
+import { useStudentAbsence } from '../../hooks/useStudentAbsence';
+import { remarkOf, remarkOperation } from '../../utils/remark';
+import { EventCard } from '../EventCard/EventCard';
+import './AbsenceModal.css';
 
 const REMARK_MAX_LENGTH = 400;
 
