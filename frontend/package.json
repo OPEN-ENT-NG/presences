@@ -27,9 +27,9 @@
     "**/*": "prettier --write --ignore-unknown"
   },
   "dependencies": {
-    "@edifice.io/bootstrap": "develop-orga",
-    "@edifice.io/client": "develop-orga",
-    "@edifice.io/react": "develop-orga",
+    "@edifice.io/bootstrap": "staging-orga",
+    "@edifice.io/client": "staging-orga",
+    "@edifice.io/react": "staging-orga",
     "@tanstack/react-query": "5.102.8",
     "clsx": "2.1.1",
     "i18next": "26.4.2",
