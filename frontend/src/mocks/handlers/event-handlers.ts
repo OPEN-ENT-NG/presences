@@ -31,7 +31,6 @@ export const eventHandlers = [
       start_date: body.start_date,
       end_date: body.end_date,
       reason_id: body.reason_id ?? null,
-      comment: body.comment ?? '',
     });
     if (body.type_id === EventType.ABSENCE) {
       student.events = student.events.filter(
@@ -41,20 +40,6 @@ export const eventHandlers = [
     }
     student.events = [...student.events, event];
     return HttpResponse.json({ id: event.id }, { status: 201 });
-  }),
-
-  // Update an event; only the observation text is needed by the page
-  http.put(`${baseUrl}/events/:id`, async ({ request, params }) => {
-    const id = Number(params.id);
-    const body = (await request.json()) as EventPayload;
-    const student = studentWithEvent(id);
-    if (!student) {
-      return new HttpResponse(null, { status: 404 });
-    }
-    student.events = student.events.map((event) =>
-      event.id === id ? { ...event, comment: body.comment ?? '' } : event,
-    );
-    return new HttpResponse(null, { status: 204 });
   }),
 
   // Delete an event

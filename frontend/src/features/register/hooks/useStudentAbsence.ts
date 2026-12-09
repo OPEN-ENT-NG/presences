@@ -11,7 +11,6 @@ import {
   removeAbsence,
   withStudentEvents,
 } from '../utils/absence';
-import { RemarkOperation, withRemark, withoutRemark } from '../utils/remark';
 
 /**
  * An event shown before the server created it has a temporary negative id.
@@ -43,47 +42,10 @@ const temporaryEvent = (
   ...overrides,
 });
 
-const saveRemark = async (operation: RemarkOperation, slot: EventSlot) => {
-  switch (operation.kind) {
-    case 'create':
-      return eventService.createRemark({ ...slot, comment: operation.comment });
-    case 'update': {
-      const remark = { ...slot, comment: operation.comment };
-      const remarkId = serverIdOf(operation.remarkId);
-      if (remarkId === undefined) return eventService.createRemark(remark);
-      await eventService.updateRemark(remarkId, remark);
-      return;
-    }
-    case 'delete':
-      return deleteEvent(operation.remarkId);
-  }
-};
-
 /** The creation of a temporary event failed: there is nothing to delete. */
 const deleteEvent = async (eventId: number) => {
   const serverId = serverIdOf(eventId);
   if (serverId !== undefined) await eventService.deleteEvent(serverId);
-};
-
-const optimisticRemark = (
-  operation: RemarkOperation,
-  temporary: RegisterEvent | undefined,
-) => {
-  switch (operation.kind) {
-    case 'create':
-      return temporary ? withRemark(temporary) : undefined;
-    case 'update':
-      return (events: RegisterEvent[]) =>
-        events.map((event) =>
-          event.id === operation.remarkId
-            ? { ...event, comment: operation.comment }
-            : event,
-        );
-    case 'delete':
-      return withoutRemark;
-    case 'none':
-      return undefined;
-  }
 };
 
 /**
@@ -129,24 +91,13 @@ export const useStudentAbsence = (registerId: number, studentId: string) => {
       };
       if (!change.absent) {
         await deleteEvent(change.absenceId);
-        if (change.remarkId === undefined) return {};
-        try {
-          await deleteEvent(change.remarkId);
-          return {};
-        } catch {
-          return { remarkFailed: true };
-        }
+        return {};
       }
       const absence = await eventService.createAbsence({
         ...slot,
         reasonId: change.reasonId,
       });
-      try {
-        const remark = await saveRemark(change.remark, slot);
-        return { absence, remark: remark ?? undefined };
-      } catch {
-        return { absence, remarkFailed: true };
-      }
+      return { absence };
     },
 
     onMutate: async (change) => {
@@ -155,48 +106,21 @@ export const useStudentAbsence = (registerId: number, studentId: string) => {
       const student = register?.students.find(({ id }) => id === studentId);
       const previousEvents = student?.events;
       if (!register || !change.absent) {
-        setStudentEvents((events) => withoutRemark(removeAbsence(events)));
+        setStudentEvents(removeAbsence);
         return { previousEvents };
       }
       const absence = temporaryEvent(register, registerId, {
         type_id: EventType.ABSENCE,
         reason_id: change.reasonId,
       });
-      const remark =
-        change.remark.kind === 'create'
-          ? temporaryEvent(register, registerId, {
-              type_id: EventType.REMARK,
-              comment: change.remark.comment,
-            })
-          : undefined;
-      const updateRemark = optimisticRemark(change.remark, remark);
-      setStudentEvents((events) => {
-        const withAbsence = addAbsence(absence)(events);
-        return updateRemark ? updateRemark(withAbsence) : withAbsence;
-      });
-      return {
-        previousEvents,
-        temporaryAbsenceId: absence.id,
-        temporaryRemarkId: remark?.id,
-      };
+      setStudentEvents(addAbsence(absence));
+      return { previousEvents, temporaryAbsenceId: absence.id };
     },
 
-    onSuccess: (saved, change, context) => {
+    onSuccess: (saved, _change, context) => {
       if (saved.absence && context.temporaryAbsenceId !== undefined) {
         serverIds.set(context.temporaryAbsenceId, saved.absence.id);
         replaceId(context.temporaryAbsenceId, saved.absence.id);
-      }
-      const temporaryRemarkId =
-        context.temporaryRemarkId ??
-        (change.absent && change.remark.kind === 'update'
-          ? change.remark.remarkId
-          : undefined);
-      if (saved.remark && temporaryRemarkId !== undefined) {
-        serverIds.set(temporaryRemarkId, saved.remark.id);
-        replaceId(temporaryRemarkId, saved.remark.id);
-      }
-      if (saved.remarkFailed) {
-        toast.error(t('presences.register.remark.update.error'));
       }
     },
 

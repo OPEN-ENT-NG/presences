@@ -5,7 +5,6 @@ import { RegisterStudent } from '~/models/register';
 import { useAbsenceModal } from '~/store/absenceModal';
 import { useStudentAbsence } from '../hooks/useStudentAbsence';
 import { absenceOf } from '../utils/absence';
-import { remarkOf } from '../utils/remark';
 import { AbsenceSelector } from './AbsenceSelector/AbsenceSelector';
 
 interface StudentRowProps {
@@ -51,11 +50,7 @@ export const StudentRow = ({ registerId, student }: StudentRowProps) => {
           onChange={(absent) => {
             if (absent) openAbsenceModal(student.id);
             else if (absence) {
-              mutate({
-                absent: false,
-                absenceId: absence.id,
-                remarkId: remarkOf(student)?.id,
-              });
+              mutate({ absent: false, absenceId: absence.id });
             }
           }}
         />

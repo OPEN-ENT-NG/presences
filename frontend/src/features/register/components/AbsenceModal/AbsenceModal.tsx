@@ -1,11 +1,4 @@
-import {
-  ButtonBeta as Button,
-  FormControl,
-  Label,
-  ModalBeta,
-  Select,
-  TextArea,
-} from '@edifice.io/react';
+import { ButtonBeta as Button, ModalBeta, Select } from '@edifice.io/react';
 import { IconError } from '@edifice.io/react/icons';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useLayoutEffect, useState } from 'react';
@@ -14,15 +7,11 @@ import { RegisterStudent } from '~/models/register';
 import { absenceReasonsQueryOptions } from '~/services/queries/reason';
 import { useAbsenceModal } from '~/store/absenceModal';
 import { useStudentAbsence } from '../../hooks/useStudentAbsence';
-import { remarkOf, remarkOperation } from '../../utils/remark';
 import { EventCard } from '../EventCard/EventCard';
 import './AbsenceModal.css';
 
-const REMARK_MAX_LENGTH = 400;
-
 interface AbsenceFormValues {
   reasonId: number | null;
-  remark: string;
 }
 
 interface AbsenceModalProps {
@@ -60,7 +49,7 @@ export const AbsenceModal = ({
         structureId={structureId}
         student={student}
         subtitle={subtitle}
-        initialValues={{ reasonId: null, remark: '' }}
+        initialValues={{ reasonId: null }}
         onClose={close}
       />
     </ModalBeta>
@@ -98,7 +87,6 @@ const AbsenceForm = ({
   const { mutate } = useStudentAbsence(registerId, student.id);
   const reasons = useQuery(absenceReasonsQueryOptions(structureId));
   const [reasonId, setReasonId] = useState(initialValues.reasonId);
-  const [remark, setRemark] = useState(initialValues.remark);
   const reasonLabelId = useId();
 
   const options = (reasons.data ?? []).map(({ id, label }) => ({
@@ -110,11 +98,7 @@ const AbsenceForm = ({
   );
 
   const confirm = () => {
-    mutate({
-      absent: true,
-      reasonId,
-      remark: remarkOperation(remarkOf(student), remark),
-    });
+    mutate({ absent: true, reasonId });
     onClose();
   };
 
@@ -156,23 +140,6 @@ const AbsenceForm = ({
             </div>
           )}
         </EventCard>
-        <FormControl
-          id="presences-absence-remark"
-          className="absence-modal__field"
-        >
-          <Label>{t('presences.register.event_type.remark')}</Label>
-          <TextArea
-            size="md"
-            height="sm"
-            rows={3}
-            maxLength={REMARK_MAX_LENGTH}
-            showCounter
-            placeholder={t('presences.register.remark.placeholder')}
-            value={remark}
-            onChange={(event) => setRemark(event.target.value)}
-            data-testid="presences-textarea-remark"
-          />
-        </FormControl>
       </ModalBeta.Body>
       <ModalBeta.Footer>
         <Button
