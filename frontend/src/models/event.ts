@@ -9,7 +9,6 @@ export interface EventPayload {
   start_date: string;
   end_date: string;
   reason_id?: number | null;
-  comment?: string;
 }
 
 /** Response of `POST /presences/events`: the created row, only its `id` is read. */
@@ -26,8 +25,4 @@ export interface EventSlot {
 
 export interface AbsenceToCreate extends EventSlot {
   reasonId: number | null;
-}
-
-export interface RemarkToSave extends EventSlot {
-  comment: string;
 }

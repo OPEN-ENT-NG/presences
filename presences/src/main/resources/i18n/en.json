@@ -216,8 +216,6 @@
   "presences.register.absence.reason.placeholder": "Select a reason",
   "presences.register.period.afternoon.groups": "Afternoon of [[date]] for [[groups]]",
   "presences.register.period.morning.groups": "Morning of [[date]] for [[groups]]",
-  "presences.register.remark.placeholder": "Enter an observation",
-  "presences.register.remark.update.error": "An error occurred while saving the observation",
   "presences.saturday": "Saturday",
   "presences.home": "Home",
   "presences.hour": "Hour",

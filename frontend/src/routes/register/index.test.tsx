@@ -6,11 +6,7 @@ import {
   MOCK_REGISTER_MORNING_ID,
   mockCourses,
 } from '~/mocks/datas/courses';
-import {
-  mockEvent,
-  mockRegisterMorning,
-  mockRegisters,
-} from '~/mocks/datas/registers';
+import { mockRegisterMorning, mockRegisters } from '~/mocks/datas/registers';
 import { renderWithRoutes } from '~/mocks/renderWithRoutes';
 import { server } from '~/mocks/server';
 import { act, fireEvent, screen, waitFor, within } from '~/mocks/setup';
@@ -62,10 +58,6 @@ beforeAll(() => {
     'presences.register.period.afternoon.groups':
       'Après-midi du [[date]] des [[groups]]',
     'presences.absence.reason.this': 'Motif de l’absence',
-    'presences.register.event_type.remark': 'Observation',
-    'presences.register.remark.placeholder': 'Saisissez une observation',
-    'presences.register.remark.update.error':
-      "Erreur lors de l'enregistrement de l'observation",
     'presences.collective.absences.form.cancel': 'Annuler',
     'presences.collective.absences.form.submit': 'Valider',
   });
@@ -416,7 +408,7 @@ describe('marking a student absent', () => {
     expect(lea.absent()).toBeChecked();
   });
 
-  it('records the absence with its reason and the observation', async () => {
+  it('records the absence with its reason', async () => {
     const bodies = recordPosts();
     openRegister(MOCK_REGISTER_MORNING_ID);
     const lea = await choicesOf('PETIT Léa');
@@ -429,17 +421,13 @@ describe('marking a student absent', () => {
         name: 'Incident de transports',
       }),
     );
-    fireEvent.change(within(dialog).getByLabelText('Observation'), {
-      target: { value: '  Prévenu par sa mère  ' },
-    });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Valider' }));
 
-    await waitFor(() => expect(bodies).toHaveLength(2));
+    await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies).toStrictEqual([
       { ...slot, type_id: EventType.ABSENCE, reason_id: 3 },
-      { ...slot, type_id: EventType.REMARK, comment: 'Prévenu par sa mère' },
     ]);
-    await waitFor(() => expect(eventsOf('student-1')).toHaveLength(2));
+    await waitFor(() => expect(eventsOf('student-1')).toHaveLength(1));
     expect(lea.absent()).toBeChecked();
   });
 
@@ -476,90 +464,13 @@ describe('marking a student absent', () => {
         within(dialog).queryByRole('group', { name: 'Motif de l’absence' }),
       ).not.toBeInTheDocument(),
     );
-    expect(within(dialog).getByLabelText('Observation')).toBeInTheDocument();
   });
 
-  it('replaces the observation the student already had, without a second one', async () => {
-    const student = mockRegisters[MOCK_REGISTER_MORNING_ID]!.students.find(
-      ({ id }) => id === 'student-1',
-    )!;
-    student.events = [
-      mockEvent(MOCK_REGISTER_MORNING_ID, {
-        id: 777,
-        type_id: EventType.REMARK,
-        start_date: mockRegisterMorning.start_date,
-        end_date: mockRegisterMorning.end_date,
-        comment: 'Ancienne observation',
-      }),
-    ];
-    const bodies = recordPosts();
-    const updates: { id: string; body: EventPayload }[] = [];
-    server.use(
-      http.put(`${baseUrl}/events/:id`, async ({ request, params }) => {
-        updates.push({
-          id: params.id as string,
-          body: (await request.clone().json()) as EventPayload,
-        });
-      }),
-    );
+  it('marks an absent student present again, without confirmation', async () => {
     openRegister(MOCK_REGISTER_MORNING_ID);
     const lea = await choicesOf('PETIT Léa');
-    fireEvent.click(lea.absent());
-    const dialog = await absenceDialog();
-
-    expect(within(dialog).getByLabelText('Observation')).toHaveValue('');
-    fireEvent.change(within(dialog).getByLabelText('Observation'), {
-      target: { value: 'Malade' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Valider' }));
-
-    await waitFor(() => expect(updates).toHaveLength(1));
-    expect(updates).toStrictEqual([
-      {
-        id: '777',
-        body: { ...slot, type_id: EventType.REMARK, comment: 'Malade' },
-      },
-    ]);
-    expect(bodies.map(({ type_id }) => type_id)).toStrictEqual([
-      EventType.ABSENCE,
-    ]);
-  });
-
-  it('deletes the observation the student already had when none is entered', async () => {
-    const student = mockRegisters[MOCK_REGISTER_MORNING_ID]!.students.find(
-      ({ id }) => id === 'student-1',
-    )!;
-    student.events = [
-      mockEvent(MOCK_REGISTER_MORNING_ID, {
-        id: 777,
-        type_id: EventType.REMARK,
-        start_date: mockRegisterMorning.start_date,
-        end_date: mockRegisterMorning.end_date,
-        comment: 'Ancienne observation',
-      }),
-    ];
-    openRegister(MOCK_REGISTER_MORNING_ID);
-    const lea = await choicesOf('PETIT Léa');
-
     await confirmAbsence(lea);
-
-    await waitFor(() =>
-      expect(eventsOf('student-1').map(({ type_id }) => type_id)).toStrictEqual(
-        [EventType.ABSENCE],
-      ),
-    );
-  });
-
-  it('marks an absent student present again, without confirmation, with its observation removed', async () => {
-    openRegister(MOCK_REGISTER_MORNING_ID);
-    const lea = await choicesOf('PETIT Léa');
-    fireEvent.click(lea.absent());
-    const dialog = await absenceDialog();
-    fireEvent.change(within(dialog).getByLabelText('Observation'), {
-      target: { value: 'Malade' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Valider' }));
-    await waitFor(() => expect(eventsOf('student-1')).toHaveLength(2));
+    await waitFor(() => expect(eventsOf('student-1')).toHaveLength(1));
     const ids = eventsOf('student-1').map(({ id }) => String(id));
     const deleted: string[] = [];
     server.use(
@@ -576,38 +487,6 @@ describe('marking a student absent', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('keeps the student present with an error when only the observation cannot be removed', async () => {
-    openRegister(MOCK_REGISTER_MORNING_ID);
-    const lea = await choicesOf('PETIT Léa');
-    fireEvent.click(lea.absent());
-    const dialog = await absenceDialog();
-    fireEvent.change(within(dialog).getByLabelText('Observation'), {
-      target: { value: 'Malade' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Valider' }));
-    await waitFor(() => expect(eventsOf('student-1')).toHaveLength(2));
-    const remarkId = eventsOf('student-1').find(
-      ({ type_id }) => type_id === EventType.REMARK,
-    )!.id;
-    server.use(
-      http.delete(`${baseUrl}/events/:id`, ({ params }) => {
-        if (Number(params.id) === remarkId) {
-          return new HttpResponse(null, { status: 500 });
-        }
-      }),
-    );
-
-    fireEvent.click(lea.present());
-
-    expect(
-      await screen.findByText(
-        "Erreur lors de l'enregistrement de l'observation",
-      ),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(errorMessage)).not.toBeInTheDocument();
-    expect(lea.present()).toBeChecked();
-  });
-
   it('goes back to the previous state with an error when the server fails', async () => {
     server.use(
       http.post(
@@ -622,37 +501,6 @@ describe('marking a student absent', () => {
 
     expect(await screen.findByText(errorMessage)).toBeInTheDocument();
     expect(lea.present()).toBeChecked();
-  });
-
-  it('keeps the absence with an error when the observation cannot be recorded', async () => {
-    server.use(
-      http.post(`${baseUrl}/events`, async ({ request }) => {
-        const body = (await request.clone().json()) as EventPayload;
-        if (body.type_id === EventType.REMARK) {
-          return new HttpResponse(null, { status: 500 });
-        }
-      }),
-    );
-    openRegister(MOCK_REGISTER_MORNING_ID);
-    const lea = await choicesOf('PETIT Léa');
-    fireEvent.click(lea.absent());
-    const dialog = await absenceDialog();
-    fireEvent.change(within(dialog).getByLabelText('Observation'), {
-      target: { value: 'Malade' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Valider' }));
-
-    expect(
-      await screen.findByText(
-        "Erreur lors de l'enregistrement de l'observation",
-      ),
-    ).toBeInTheDocument();
-    await waitFor(() =>
-      expect(eventsOf('student-1').map(({ type_id }) => type_id)).toStrictEqual(
-        [EventType.ABSENCE],
-      ),
-    );
-    expect(lea.absent()).toBeChecked();
   });
 
   it('removes the absence with its server id when the student is marked present before it is created', async () => {
