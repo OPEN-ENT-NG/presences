@@ -555,8 +555,6 @@
   "presences.register.absence.reason.placeholder": "Sélectionner un motif",
   "presences.register.period.afternoon.groups": "Après-midi du [[date]] des [[groups]]",
   "presences.register.period.morning.groups": "Matinée du [[date]] des [[groups]]",
-  "presences.register.remark.placeholder": "Saisissez une observation",
-  "presences.register.remark.update.error": "Une erreur est survenue lors de l’enregistrement de l’observation",
   "presences.register.creation.err": "Une erreur est survenue lors de la création de l'appel",
   "presences.register.csv.filename": "export_appels.csv",
   "presences.register.csv.header.date": "Date/heure",

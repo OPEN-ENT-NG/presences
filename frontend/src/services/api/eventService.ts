@@ -4,7 +4,6 @@ import {
   CreatedEvent,
   EventPayload,
   EventSlot,
-  RemarkToSave,
 } from '~/models/event';
 import { EventType } from '~/models/register';
 import { baseUrl } from '.';
@@ -19,11 +18,6 @@ const slotPayload = (
   type_id: type,
   start_date: startDate,
   end_date: endDate,
-});
-
-const remarkPayload = ({ comment, ...slot }: RemarkToSave): EventPayload => ({
-  ...slotPayload(slot, EventType.REMARK),
-  comment,
 });
 
 export const createEventService = () => {
@@ -42,21 +36,6 @@ export const createEventService = () => {
         ...slotPayload(slot, EventType.ABSENCE),
         reason_id: reasonId,
       });
-    },
-
-    createRemark(remark: RemarkToSave) {
-      return createEvent(remarkPayload(remark));
-    },
-
-    updateRemark(remarkId: number, remark: RemarkToSave) {
-      return checkHttpError(
-        odeServices
-          .http()
-          .putJson<void>(
-            `${baseUrl}/events/${remarkId}`,
-            remarkPayload(remark),
-          ),
-      );
     },
 
     /**
