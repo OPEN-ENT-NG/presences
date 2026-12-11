@@ -1,4 +1,10 @@
-import { ButtonBeta as Button, ModalBeta, Select } from '@edifice.io/react';
+import {
+  ButtonBeta as Button,
+  FormControl,
+  Label,
+  ModalBeta,
+  Select,
+} from '@edifice.io/react';
 import { IconError } from '@edifice.io/react/icons';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useLayoutEffect, useState } from 'react';
@@ -87,7 +93,7 @@ const AbsenceForm = ({
   const { mutate } = useStudentAbsence(registerId, student.id);
   const reasons = useQuery(absenceReasonsQueryOptions(structureId));
   const [reasonId, setReasonId] = useState(initialValues.reasonId);
-  const reasonLabelId = useId();
+  const reasonFieldId = useId();
 
   const options = (reasons.data ?? []).map(({ id, label }) => ({
     value: String(id),
@@ -116,14 +122,13 @@ const AbsenceForm = ({
           })}
         >
           {!reasons.isError && (
-            <div
+            <FormControl
+              id={reasonFieldId}
               role="group"
-              aria-labelledby={reasonLabelId}
+              aria-label={t('presences.absence.reason.this')}
               className="absence-modal__field"
             >
-              <span id={reasonLabelId} className="input-label">
-                {t('presences.absence.reason.this')}
-              </span>
+              <Label>{t('presences.absence.reason.this')}</Label>
               <Select
                 block
                 options={options}
@@ -137,7 +142,7 @@ const AbsenceForm = ({
                   )
                 }
               />
-            </div>
+            </FormControl>
           )}
         </EventCard>
       </ModalBeta.Body>
