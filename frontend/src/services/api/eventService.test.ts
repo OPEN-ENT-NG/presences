@@ -1,21 +1,23 @@
 import { HttpResponse, http } from 'msw';
 import { server } from '~/mocks/server';
-import { CreateEventPayload } from '~/models/event';
+import { EventPayload } from '~/models/event';
 import { baseUrl, eventService } from '.';
 
-const absence = {
+const slot = {
   registerId: 12,
   studentId: 'student-1',
   startDate: '2026-10-13T08:30:00.000',
   endDate: '2026-10-13T11:45:00.000',
 };
 
+const absence = { ...slot, reasonId: 3 };
+
 describe('eventService.createAbsence', () => {
-  test('posts an absence of the student and returns its id', async () => {
-    let body: CreateEventPayload | undefined;
+  test('posts an absence of the student with its reason and returns its id', async () => {
+    let body: EventPayload | undefined;
     server.use(
       http.post(`${baseUrl}/events`, async ({ request }) => {
-        body = (await request.json()) as CreateEventPayload;
+        body = (await request.json()) as EventPayload;
         return HttpResponse.json({ id: 501 }, { status: 201 });
       }),
     );
@@ -28,8 +30,23 @@ describe('eventService.createAbsence', () => {
       type_id: 1,
       start_date: '2026-10-13T08:30:00.000',
       end_date: '2026-10-13T11:45:00.000',
+      reason_id: 3,
     });
     expect(created.id).toBe(501);
+  });
+
+  test('posts an absence without reason', async () => {
+    let body: EventPayload | undefined;
+    server.use(
+      http.post(`${baseUrl}/events`, async ({ request }) => {
+        body = (await request.json()) as EventPayload;
+        return HttpResponse.json({ id: 501 }, { status: 201 });
+      }),
+    );
+
+    await eventService.createAbsence({ ...slot, reasonId: null });
+
+    expect(body?.reason_id).toBeNull();
   });
 
   test('rejects with the HTTP status when the API fails', async () => {

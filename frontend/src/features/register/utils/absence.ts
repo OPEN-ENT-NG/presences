@@ -44,4 +44,5 @@ export const removeAbsence = (events: RegisterEvent[]) =>
 
 /** `absenceId`: the absence seen when the student is marked present. */
 export type AbsenceChange =
-  { absent: true } | { absent: false; absenceId: number };
+  | { absent: true; reasonId: number | null }
+  | { absent: false; absenceId: number };

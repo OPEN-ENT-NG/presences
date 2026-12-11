@@ -1,5 +1,6 @@
 import './register.css';
 
+export * from './components/AbsenceModal/AbsenceModal';
 export * from './components/RegisterFooter';
 export * from './components/RegisterSkeleton';
 export * from './components/StudentRow';

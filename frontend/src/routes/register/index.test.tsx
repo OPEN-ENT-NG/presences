@@ -10,7 +10,8 @@ import { mockRegisterMorning, mockRegisters } from '~/mocks/datas/registers';
 import { renderWithRoutes } from '~/mocks/renderWithRoutes';
 import { server } from '~/mocks/server';
 import { act, fireEvent, screen, waitFor, within } from '~/mocks/setup';
-import { CreateEventPayload } from '~/models/event';
+import { EventPayload } from '~/models/event';
+import { EventType } from '~/models/register';
 import { queryClient } from '~/providers';
 import { baseUrl } from '~/services/api';
 import { RouteError } from '../errors/route-error';
@@ -49,6 +50,16 @@ beforeAll(() => {
     'presences.register.presence.student': 'Présence de [[name]]',
     'presences.absences.update.error':
       "Erreur lors de la modification de l'absence",
+    'presences.register.absence.add': 'Ajout d’une absence',
+    'presences.register.absence.student': 'Absence [[name]]',
+    'presences.register.absence.reason.placeholder': 'Sélectionner un motif',
+    'presences.register.period.morning.groups':
+      'Matinée du [[date]] des [[groups]]',
+    'presences.register.period.afternoon.groups':
+      'Après-midi du [[date]] des [[groups]]',
+    'presences.absence.reason.this': 'Motif de l’absence',
+    'presences.collective.absences.form.cancel': 'Annuler',
+    'presences.collective.absences.form.submit': 'Valider',
   });
 });
 
@@ -250,6 +261,44 @@ describe('marking a student absent', () => {
 
   const errorMessage = "Erreur lors de la modification de l'absence";
 
+  const absenceDialog = () =>
+    screen.findByRole('dialog', { name: 'Ajout d’une absence' });
+
+  it('opens the absence modal of the student without recording anything', async () => {
+    const posts: unknown[] = [];
+    server.use(
+      http.post(`${baseUrl}/events`, ({ request }) => {
+        posts.push(request.url);
+      }),
+    );
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const lea = await choicesOf('PETIT Léa');
+
+    fireEvent.click(lea.absent());
+
+    const dialog = await absenceDialog();
+    expect(
+      within(dialog).getByText('Matinée du mardi 13 octobre 2026 des CE1 A'),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText('Absence PETIT Léa')).toBeInTheDocument();
+    expect(lea.present()).toBeChecked();
+    expect(posts).toStrictEqual([]);
+  });
+
+  it('does not reopen the absence modal after leaving the register with it open', async () => {
+    const { unmount } = openRegister(MOCK_REGISTER_MORNING_ID);
+    fireEvent.click((await choicesOf('PETIT Léa')).absent());
+    await absenceDialog();
+
+    unmount();
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    await choicesOf('PETIT Léa');
+
+    expect(
+      screen.queryByRole('dialog', { name: 'Ajout d’une absence' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows whether each student is present or absent', async () => {
     openRegister(MOCK_REGISTER_MORNING_ID);
 
@@ -261,32 +310,97 @@ describe('marking a student absent', () => {
     expect(jade.absent()).toBeChecked();
   });
 
-  it('marks a student absent at once, then records the absence', async () => {
-    const absence = hold();
-    const bodies: CreateEventPayload[] = [];
+  /** Clicks Absent, then confirms the modal as it is. */
+  const confirmAbsence = async (choices: { absent: () => HTMLElement }) => {
+    fireEvent.click(choices.absent());
+    const dialog = await absenceDialog();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Valider' }));
+    return dialog;
+  };
+
+  /** The bodies of the events posted, held until `release` if given. */
+  const recordPosts = (held?: Promise<void>) => {
+    const bodies: EventPayload[] = [];
     server.use(
       http.post(`${baseUrl}/events`, async ({ request }) => {
-        bodies.push((await request.clone().json()) as CreateEventPayload);
-        // No response: the mock handler records the absence
-        await absence.held;
+        bodies.push((await request.clone().json()) as EventPayload);
+        // No response: the mock handler records the event
+        if (held) await held;
       }),
     );
+    return bodies;
+  };
+
+  const slot = {
+    register_id: MOCK_REGISTER_MORNING_ID,
+    student_id: 'student-1',
+    start_date: mockRegisterMorning.start_date,
+    end_date: mockRegisterMorning.end_date,
+  };
+
+  /** The select of the reasons, without a name of its own in the framework. */
+  const reasonSelectOf = async (dialog: HTMLElement) =>
+    within(
+      await within(dialog).findByRole('group', { name: 'Motif de l’absence' }),
+    ).getByRole('combobox');
+
+  const absenceDialogClosed = () =>
+    waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Ajout d’une absence' }),
+      ).not.toBeInTheDocument(),
+    );
+
+  it.each([
+    [
+      'the cancel button',
+      (dialog: HTMLElement) =>
+        fireEvent.click(
+          within(dialog).getByRole('button', { name: 'Annuler' }),
+        ),
+    ],
+    [
+      'the close button',
+      (dialog: HTMLElement) =>
+        fireEvent.click(within(dialog).getByRole('button', { name: 'close' })),
+    ],
+    [
+      'the Escape key',
+      () => fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' }),
+    ],
+  ])(
+    'leaves the student present when the modal is closed by %s',
+    async (_, close) => {
+      const bodies = recordPosts();
+      openRegister(MOCK_REGISTER_MORNING_ID);
+      const lea = await choicesOf('PETIT Léa');
+      lea.absent().focus();
+      fireEvent.click(lea.absent());
+      const dialog = await absenceDialog();
+
+      close(dialog);
+
+      await absenceDialogClosed();
+      expect(lea.present()).toBeChecked();
+      expect(lea.absent()).toHaveFocus();
+      expect(bodies).toStrictEqual([]);
+    },
+  );
+
+  it('marks a student absent without reason at once, then records the absence', async () => {
+    const absence = hold();
+    const bodies = recordPosts(absence.held);
     openRegister(MOCK_REGISTER_MORNING_ID);
     const lea = await choicesOf('PETIT Léa');
 
-    fireEvent.click(lea.absent());
+    await confirmAbsence(lea);
 
+    await absenceDialogClosed();
     // Before the answer of the server, still held
     await waitFor(() => expect(lea.absent()).toBeChecked());
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies).toStrictEqual([
-      {
-        register_id: MOCK_REGISTER_MORNING_ID,
-        student_id: 'student-1',
-        type_id: 1,
-        start_date: mockRegisterMorning.start_date,
-        end_date: mockRegisterMorning.end_date,
-      },
+      { ...slot, type_id: EventType.ABSENCE, reason_id: null },
     ]);
     absence.release();
     // Still absent once the register is loaded again
@@ -294,12 +408,70 @@ describe('marking a student absent', () => {
     expect(lea.absent()).toBeChecked();
   });
 
-  it('marks an absent student present again, without confirmation', async () => {
+  it('records the absence with its reason', async () => {
+    const bodies = recordPosts();
     openRegister(MOCK_REGISTER_MORNING_ID);
     const lea = await choicesOf('PETIT Léa');
     fireEvent.click(lea.absent());
+    const dialog = await absenceDialog();
+
+    fireEvent.click(await reasonSelectOf(dialog));
+    fireEvent.click(
+      await within(dialog).findByRole('menuitem', {
+        name: 'Incident de transports',
+      }),
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Valider' }));
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies).toStrictEqual([
+      { ...slot, type_id: EventType.ABSENCE, reason_id: 3 },
+    ]);
     await waitFor(() => expect(eventsOf('student-1')).toHaveLength(1));
-    const absenceId = eventsOf('student-1')[0]!.id;
+    expect(lea.absent()).toBeChecked();
+  });
+
+  it('only lists the reasons that are not hidden', async () => {
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const lea = await choicesOf('PETIT Léa');
+    fireEvent.click(lea.absent());
+    const dialog = await absenceDialog();
+
+    fireEvent.click(await reasonSelectOf(dialog));
+
+    const reasons = await within(dialog).findAllByRole('menuitem');
+    expect(reasons.map(({ textContent }) => textContent)).toStrictEqual([
+      'Maladie de l’enfant',
+      'Réunion solennelle de famille',
+      'Incident de transports',
+    ]);
+  });
+
+  it('hides the reason when the user cannot read the reasons', async () => {
+    server.use(
+      http.get(
+        `${baseUrl}/reasons`,
+        () => new HttpResponse(null, { status: 403 }),
+      ),
+    );
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const lea = await choicesOf('PETIT Léa');
+    fireEvent.click(lea.absent());
+    const dialog = await absenceDialog();
+
+    await waitFor(() =>
+      expect(
+        within(dialog).queryByRole('group', { name: 'Motif de l’absence' }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it('marks an absent student present again, without confirmation', async () => {
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const lea = await choicesOf('PETIT Léa');
+    await confirmAbsence(lea);
+    await waitFor(() => expect(eventsOf('student-1')).toHaveLength(1));
+    const ids = eventsOf('student-1').map(({ id }) => String(id));
     const deleted: string[] = [];
     server.use(
       http.delete(`${baseUrl}/events/:id`, ({ params }) => {
@@ -311,7 +483,8 @@ describe('marking a student absent', () => {
 
     await waitFor(() => expect(lea.present()).toBeChecked());
     await waitFor(() => expect(eventsOf('student-1')).toHaveLength(0));
-    expect(deleted).toStrictEqual([String(absenceId)]);
+    expect(deleted).toStrictEqual(ids);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('goes back to the previous state with an error when the server fails', async () => {
@@ -324,7 +497,7 @@ describe('marking a student absent', () => {
     openRegister(MOCK_REGISTER_MORNING_ID);
     const lea = await choicesOf('PETIT Léa');
 
-    fireEvent.click(lea.absent());
+    await confirmAbsence(lea);
 
     expect(await screen.findByText(errorMessage)).toBeInTheDocument();
     expect(lea.present()).toBeChecked();
@@ -345,7 +518,7 @@ describe('marking a student absent', () => {
     openRegister(MOCK_REGISTER_MORNING_ID);
     const lea = await choicesOf('PETIT Léa');
 
-    fireEvent.click(lea.absent());
+    await confirmAbsence(lea);
     await waitFor(() => expect(calls).toStrictEqual(['POST']));
     fireEvent.click(lea.present());
     await waitFor(() => expect(lea.present()).toBeChecked());
@@ -375,11 +548,11 @@ describe('marking a student absent', () => {
     openRegister(MOCK_REGISTER_MORNING_ID);
     const lea = await choicesOf('PETIT Léa');
 
-    fireEvent.click(lea.absent());
+    await confirmAbsence(lea);
     await waitFor(() => expect(lea.absent()).toBeChecked());
     fireEvent.click(lea.present());
     await waitFor(() => expect(lea.present()).toBeChecked());
-    fireEvent.click(lea.absent());
+    await confirmAbsence(lea);
     await waitFor(() => expect(lea.absent()).toBeChecked());
     firstAbsence.release();
 

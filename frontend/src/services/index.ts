@@ -8,6 +8,7 @@ export * from './api';
  */
 export * from './queries/actions';
 export * from './queries/course';
+export * from './queries/reason';
 export * from './queries/register';
 
 /**
