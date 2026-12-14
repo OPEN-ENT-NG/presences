@@ -165,6 +165,16 @@ public class EventBusController extends ControllerHelper {
                         .onFailure(err -> BusResponseHandler.busResponseHandler(message).handle(new Either.Left<>(err.getMessage())))
                         .onSuccess(res -> BusResponseHandler.busResponseHandler(message).handle(new Either.Right<>(res)));
                 break;
+            case "reset-init":
+                structure = body.getString(Field.STRUCTUREID);
+                if (structure == null || structure.isEmpty()) {
+                    BusResponseHandler.busResponseHandler(message).handle(new Either.Left<>("structureId is required"));
+                    break;
+                }
+                this.initService.setInitializationStatus(structure, false)
+                        .onFailure(err -> BusResponseHandler.busResponseHandler(message).handle(new Either.Left<>(err.getMessage())))
+                        .onSuccess(res -> BusResponseHandler.busResponseHandler(message).handle(new Either.Right<>(new JsonObject())));
+                break;
             default:
                 message.reply(new JsonObject()
                         .put("status", "error")
