@@ -74,6 +74,14 @@
                         <i18n>presences.statistics</i18n>
                     </span>
                 </a>
+                <!-- settings (Vie scolaire) -->
+                <a role="menuitem" ng-if="canAccessSettings()"
+                   class="item" ng-href="[[getSettingsUrl()]]">
+                    <i class="presences-settings" aria-hidden="true"></i>
+                    <span class="label-navbar">
+                        <i18n>presences.navigation.settings</i18n>
+                    </span>
+                </a>
             </div>
         </div>
 
@@ -180,6 +188,9 @@
 
                 <!-- statistics -->
                 <div class="item" ng-if="::hasStatisticsRight('access')"></div>
+
+                <!-- settings -->
+                <div class="item" ng-if="canAccessSettings()"></div>
             </div>
         </div>
     </nav>
