@@ -28,6 +28,9 @@
     "url": ""
   },
   "homepage": "",
+  "engines": {
+    "node": "^24"
+  },
   "resolutions": {
     "graceful-fs": "^4.2.11",
     "**/yargs-parser": "21.1.1",
