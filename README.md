@@ -9,6 +9,11 @@
   - La gestion des incidents, des punitions et des sanctions,
   - Le publipostage de tous ces événements. 
 
+## Prérequis
+
+Node 24 (`engines.node: ^24`). Le build (`build.sh`, CI) tourne dans l'image Docker
+`opendigitaleducation/node:24-alpine-pnpm`.
+
 ## Développement local (watcher + proxy vers une recette)
 
 Permet de développer le front TypeScript/AngularJS sans installer le backend en local : le bundle du module
