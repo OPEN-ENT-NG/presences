@@ -34,7 +34,8 @@
   "resolutions": {
     "graceful-fs": "^4.2.11",
     "**/yargs-parser": "21.1.1",
-    "**/node-releases": "2.0.14"
+    "**/node-releases": "2.0.14",
+    "@types/angular": "1.8.9"
   },
   "dependencies": {
     "entcore": "dev",
@@ -61,7 +62,7 @@
     "http-proxy": "1.18.1",
     "sass": "1.109.0",
     "entcore-css-lib": "npm:ode-csslib@4.3.11",
-    "@types/angular": "1.8.10",
+    "@types/angular": "1.8.9",
     "@types/angular-mocks": "1.7.4",
     "@types/core-js": "0.9.46",
     "@types/jest": "27.5.2",
