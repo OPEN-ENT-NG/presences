@@ -10,6 +10,7 @@ module.exports = {
     ],
     "testPathIgnorePatterns": [
         "/node_modules/",
+        "/target/",
         "<rootDir>/presences/build/",
         "<rootDir>/presences/out/",
         "<rootDir>/incidents/build/",
