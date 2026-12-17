@@ -39,7 +39,7 @@ const rights = {
         initPopup: 'fr.openent.presences.controller.FakeRight|initPopup',
         presences1D: 'fr.openent.presences.controller.FakeRight|presences1D',
         presencesBeta: 'fr.openent.presences.controller.FakeRight|presencesBeta',
-        resetPresencesInit: 'fr.openent.viescolaire.controller.FakeRight|resetPresencesInit'
+        presencesInitReset: 'fr.openent.viescolaire.controller.FakeRight|presencesInitReset'
     }
 };
 
