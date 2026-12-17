@@ -13,7 +13,7 @@ export function canAccessPresencesSettings(user: SettingsAccessUser, structureId
     if (!user || !structureId) return false;
     const adminLocal = user.functions && user.functions.ADMIN_LOCAL;
     const admlScope: string[] = (adminLocal && adminLocal.scope) || [];
-    return user.hasWorkflow(rights.workflow.resetPresencesInit)
+    return user.hasWorkflow(rights.workflow.presencesInitReset)
         && user.hasWorkflow(rights.workflow.initSettings1D)
         && admlScope.indexOf(structureId) !== -1;
 }
