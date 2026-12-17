@@ -8,7 +8,7 @@ const buildUser = (workflows: string[], admlScope?: string[]): SettingsAccessUse
     functions: admlScope ? {ADMIN_LOCAL: {scope: admlScope}} : {}
 });
 
-const ALL_RIGHTS = [rights.workflow.resetPresencesInit, rights.workflow.initSettings1D];
+const ALL_RIGHTS = [rights.workflow.presencesInitReset, rights.workflow.initSettings1D];
 
 describe('canAccessPresencesSettings', () => {
     it('returns true for a local admin of the structure holding reset and 1D rights', () => {
@@ -21,7 +21,7 @@ describe('canAccessPresencesSettings', () => {
     });
 
     it('returns false without the 1D init right', () => {
-        const user = buildUser([rights.workflow.resetPresencesInit], [STRUCTURE_ID]);
+        const user = buildUser([rights.workflow.presencesInitReset], [STRUCTURE_ID]);
         expect(canAccessPresencesSettings(user, STRUCTURE_ID)).toBe(false);
     });
 
