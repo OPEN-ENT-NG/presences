@@ -5,6 +5,7 @@ import massmailingRights from '@massmailing/rights';
 import statisticsRights from '@statistics/rights';
 import {PreferencesUtils} from "@common/utils";
 import {IStructure} from "@common/model";
+import {canAccessPresencesSettings} from '../utilities/settings-access';
 
 declare let window: any;
 
@@ -90,6 +91,13 @@ export const navigation = {
         },
         hasStatisticsRight: right => {
             return model.me.hasWorkflow(statisticsRights.workflow[right]);
+        },
+        canAccessSettings: function (): boolean {
+            return canAccessPresencesSettings(model.me, this.menu.structure && this.menu.structure.id);
+        },
+        getSettingsUrl: function (): string {
+            const structureId: string = this.menu.structure ? encodeURIComponent(this.menu.structure.id) : '';
+            return `/viescolaire#/viescolaire/accueil?filter=presences&structureId=${structureId}`;
         },
         hasOneOfEventTabRight: () : boolean => {
             return hasRight('readEvent') || hasRight('readEventRestricted') || hasRight('widget_alerts') ||
