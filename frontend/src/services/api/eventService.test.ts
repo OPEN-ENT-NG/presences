@@ -1,0 +1,78 @@
+import { HttpResponse, http } from 'msw';
+import { server } from '~/mocks/server';
+import { CreateEventPayload } from '~/models/event';
+import { baseUrl, eventService } from '.';
+
+const absence = {
+  registerId: 12,
+  studentId: 'student-1',
+  startDate: '2026-10-13T08:30:00.000',
+  endDate: '2026-10-13T11:45:00.000',
+};
+
+describe('eventService.createAbsence', () => {
+  test('posts an absence of the student and returns its id', async () => {
+    let body: CreateEventPayload | undefined;
+    server.use(
+      http.post(`${baseUrl}/events`, async ({ request }) => {
+        body = (await request.json()) as CreateEventPayload;
+        return HttpResponse.json({ id: 501 }, { status: 201 });
+      }),
+    );
+
+    const created = await eventService.createAbsence(absence);
+
+    expect(body).toStrictEqual({
+      register_id: 12,
+      student_id: 'student-1',
+      type_id: 1,
+      start_date: '2026-10-13T08:30:00.000',
+      end_date: '2026-10-13T11:45:00.000',
+    });
+    expect(created.id).toBe(501);
+  });
+
+  test('rejects with the HTTP status when the API fails', async () => {
+    server.use(
+      http.post(
+        `${baseUrl}/events`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+
+    await expect(eventService.createAbsence(absence)).rejects.toMatchObject({
+      name: 'HttpError',
+      status: 500,
+    });
+  });
+});
+
+describe('eventService.deleteEvent', () => {
+  test('deletes the event by its identifier', async () => {
+    let deletedId: string | undefined;
+    server.use(
+      http.delete(`${baseUrl}/events/:id`, ({ params }) => {
+        deletedId = params.id as string;
+        return HttpResponse.json({});
+      }),
+    );
+
+    await eventService.deleteEvent(501);
+
+    expect(deletedId).toBe('501');
+  });
+
+  test('rejects with the HTTP status when the API fails', async () => {
+    server.use(
+      http.delete(
+        `${baseUrl}/events/:id`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+
+    await expect(eventService.deleteEvent(501)).rejects.toMatchObject({
+      name: 'HttpError',
+      status: 500,
+    });
+  });
+});
