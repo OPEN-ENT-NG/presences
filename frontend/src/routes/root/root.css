@@ -1,0 +1,9 @@
+.content {
+  padding-top: var(--primitive-spacer-8);
+}
+
+@media (min-width: 992px) {
+  .content {
+    padding-inline: var(--primitive-spacer-128);
+  }
+}
