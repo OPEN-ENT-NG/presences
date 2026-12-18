@@ -29,8 +29,13 @@ jobs:
       options: --user root -v ${{ github.workspace }}:/home/maven/:rw
 
     steps:
-      - uses: actions/checkout@v1
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: /var/maven/.m2/repository
+          key: maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-
       - name: Run build maven
-        run: mvn -Duser.home=/var/maven clean install
+        run: mvn -B -Duser.home=/var/maven clean install -DskipTests
       - name: Run maven test
-        run: mvn -Duser.home=/var/maven test
+        run: mvn -B -Duser.home=/var/maven test
