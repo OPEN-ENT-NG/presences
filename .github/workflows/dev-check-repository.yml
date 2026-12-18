@@ -35,5 +35,7 @@ jobs:
           path: /var/maven/.m2/repository
           key: maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-
-      - name: Run build and tests maven
-        run: mvn -B -Duser.home=/var/maven clean install -DfailIfNoTests=true
+      - name: Run build maven
+        run: mvn -B -Duser.home=/var/maven clean install -DskipTests
+      - name: Run maven test
+        run: mvn -B -Duser.home=/var/maven test
