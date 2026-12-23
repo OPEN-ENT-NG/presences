@@ -1,5 +1,4 @@
 import {
-  AppHeader,
   Breadcrumb,
   ButtonBeta as Button,
   EmptyScreen,
@@ -22,11 +21,9 @@ export const PageError = () => {
     <Flex as={PageLayout} direction="column">
       <PageLayout.Header />
       {currentApp && (
-        <PageLayout.Breadcrumb>
-          <AppHeader>
-            <Breadcrumb app={currentApp} />
-          </AppHeader>
-        </PageLayout.Breadcrumb>
+        <PageLayout.AppHeader>
+          <Breadcrumb app={currentApp} />
+        </PageLayout.AppHeader>
       )}
       <Flex
         as={PageLayout.Content}

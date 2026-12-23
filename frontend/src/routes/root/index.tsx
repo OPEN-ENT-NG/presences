@@ -1,23 +1,25 @@
-import { LoadingScreen, PageLayout, useEdificeClient } from '@edifice.io/react';
+import {
+  Breadcrumb,
+  LoadingScreen,
+  PageLayout,
+  useEdificeClient,
+} from '@edifice.io/react';
 import { Outlet } from 'react-router-dom';
 import './root.css';
 
 export const Root = () => {
-  const { init } = useEdificeClient();
+  const { init, currentApp } = useEdificeClient();
 
   if (!init) return <LoadingScreen position={false} />;
 
   return (
     <PageLayout>
       <PageLayout.Header />
-      {/* TODO: restore the breadcrumb once it is fixed in edifice-frontend-framework
       {currentApp && (
-        <PageLayout.Breadcrumb>
-          <AppHeader>
-            <Breadcrumb app={currentApp} />
-          </AppHeader>
-        </PageLayout.Breadcrumb>
-      )} */}
+        <PageLayout.AppHeader>
+          <Breadcrumb app={currentApp} />
+        </PageLayout.AppHeader>
+      )}
       <PageLayout.Content>
         <Outlet />
       </PageLayout.Content>
