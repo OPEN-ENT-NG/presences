@@ -6,7 +6,7 @@
   margin-inline: auto;
 
   /* Room for the floating assistance button, over the end of the page otherwise */
-  padding-bottom: var(--primitive-spacer-8);
+  padding-bottom: var(--primitive-spacer-64);
 }
 
 .register__heading {
@@ -119,10 +119,6 @@
 }
 
 @media (max-width: 767.98px) {
-  .register {
-    padding-inline: var(--primitive-spacer-16);
-  }
-
   .register__footer {
     flex-direction: column;
     align-items: flex-end;
