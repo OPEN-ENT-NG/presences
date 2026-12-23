@@ -34,7 +34,7 @@
     "**/node-releases": "2.0.14"
   },
   "dependencies": {
-    "entcore": "dev",
+    "entcore": "npm:@edifice.io/infra-front@dev",
     "@screeb/sdk-browser": "0.7.0",
     "awesome-typescript-loader": "3.2.1",
     "core-js": "2.4.1",
@@ -47,7 +47,7 @@
     "webpack": "3.1.0",
     "webpack-stream": "3.2.0",
     "yargs": "^8.0.2",
-    "entcore-toolkit": "dev",
+    "entcore-toolkit": "npm:@edifice.io/toolkit@dev",
     "tsconfig-paths-webpack-plugin": "^3.2.0",
     "apexcharts": "^3.26.0"
   },
@@ -56,8 +56,8 @@
     "concurrently": "^9.1.0",
     "cross-env": "^7.0.3",
     "http-proxy": "^1.18.1",
-    "sass": "^1.49.9",
-    "entcore-css-lib": "npm:ode-csslib@4.0.12",
+    "sass": "1.99.0",
+    "entcore-css-lib": "npm:@edifice.io/csslib@4.0.12",
     "@types/angular": "1.8.9",
     "@types/angular-mocks": "^1.7.1",
     "@types/core-js": "0.9.42",
