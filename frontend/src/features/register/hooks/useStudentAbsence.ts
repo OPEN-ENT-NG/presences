@@ -1,6 +1,7 @@
 import { useToast } from '@edifice.io/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { EventSlot } from '~/models/event';
 import { EventType, Register, RegisterEvent } from '~/models/register';
 import { eventService } from '~/services/api';
 import { registerQueryOptions } from '~/services/queries/register';
@@ -12,27 +13,22 @@ import {
 } from '../utils/absence';
 
 /**
- * An absence shown before the server created it has a temporary negative id.
- * Once created, its server id is found here: a removal queued behind the
+ * An event shown before the server created it has a temporary negative id.
+ * Once created, its server id is found here: a change queued behind the
  * creation only knows the temporary one.
  */
 const serverIds = new Map<number, number>();
 let lastTemporaryId = 0;
 
-/** The server id of an absence; a temporary one is forgotten once read. */
-const takeServerId = (absenceId: number) => {
-  if (absenceId > 0) return absenceId;
-  const serverId = serverIds.get(absenceId);
-  serverIds.delete(absenceId);
-  return serverId;
-};
+const serverIdOf = (eventId: number) =>
+  eventId > 0 ? eventId : serverIds.get(eventId);
 
-const temporaryAbsence = (
+const temporaryEvent = (
   register: Register,
   registerId: number,
+  overrides: Pick<RegisterEvent, 'type_id'> & Partial<RegisterEvent>,
 ): RegisterEvent => ({
   id: --lastTemporaryId,
-  type_id: EventType.ABSENCE,
   start_date: register.start_date,
   end_date: register.end_date,
   comment: '',
@@ -43,7 +39,14 @@ const temporaryAbsence = (
   massmailed: false,
   register_id: registerId,
   reason_id: null,
+  ...overrides,
 });
+
+/** The creation of a temporary event failed: there is nothing to delete. */
+const deleteEvent = async (eventId: number) => {
+  const serverId = serverIdOf(eventId);
+  if (serverId !== undefined) await eventService.deleteEvent(serverId);
+};
 
 /**
  * Marks a student absent or present on a register, with an optimistic update:
@@ -66,6 +69,12 @@ export const useStudentAbsence = (registerId: number, studentId: string) => {
     queryClient.setQueryData(queryKey, (register) =>
       register ? withStudentEvents(register, studentId, update) : register,
     );
+  const replaceId = (temporaryId: number, serverId: number) =>
+    setStudentEvents((events) =>
+      events.map((event) =>
+        event.id === temporaryId ? { ...event, id: serverId } : event,
+      ),
+    );
 
   return useMutation({
     mutationKey,
@@ -74,17 +83,21 @@ export const useStudentAbsence = (registerId: number, studentId: string) => {
     mutationFn: async (change: AbsenceChange) => {
       const register = getRegister();
       if (!register) throw new Error('Register not loaded');
-      if (change.absent) {
-        return eventService.createAbsence({
-          registerId,
-          studentId,
-          startDate: register.start_date,
-          endDate: register.end_date,
-        });
+      const slot: EventSlot = {
+        registerId,
+        studentId,
+        startDate: register.start_date,
+        endDate: register.end_date,
+      };
+      if (!change.absent) {
+        await deleteEvent(change.absenceId);
+        return {};
       }
-      const absenceId = takeServerId(change.absenceId);
-      // The creation failed: there is nothing to delete
-      if (absenceId !== undefined) await eventService.deleteEvent(absenceId);
+      const absence = await eventService.createAbsence({
+        ...slot,
+        reasonId: change.reasonId,
+      });
+      return { absence };
     },
 
     onMutate: async (change) => {
@@ -92,25 +105,23 @@ export const useStudentAbsence = (registerId: number, studentId: string) => {
       const register = getRegister();
       const student = register?.students.find(({ id }) => id === studentId);
       const previousEvents = student?.events;
-      const temporary =
-        change.absent && register
-          ? temporaryAbsence(register, registerId)
-          : undefined;
-      setStudentEvents(temporary ? addAbsence(temporary) : removeAbsence);
-      return { previousEvents, temporaryId: temporary?.id };
+      if (!register || !change.absent) {
+        setStudentEvents(removeAbsence);
+        return { previousEvents };
+      }
+      const absence = temporaryEvent(register, registerId, {
+        type_id: EventType.ABSENCE,
+        reason_id: change.reasonId,
+      });
+      setStudentEvents(addAbsence(absence));
+      return { previousEvents, temporaryAbsenceId: absence.id };
     },
 
-    onSuccess: (created, _change, context) => {
-      if (!created || context?.temporaryId === undefined) return;
-      serverIds.set(context.temporaryId, created.id);
-      // Later removals read the server id
-      setStudentEvents((events) =>
-        events.map((event) =>
-          event.id === context.temporaryId
-            ? { ...event, id: created.id }
-            : event,
-        ),
-      );
+    onSuccess: (saved, _change, context) => {
+      if (saved.absence && context.temporaryAbsenceId !== undefined) {
+        serverIds.set(context.temporaryAbsenceId, saved.absence.id);
+        replaceId(context.temporaryAbsenceId, saved.absence.id);
+      }
     },
 
     onError: (_error, _change, context) => {
