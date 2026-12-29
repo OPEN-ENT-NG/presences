@@ -15,6 +15,7 @@ import {
   mockCourseEmptyClass,
   mockCourseMorning,
 } from './courses';
+import { MOCK_LONG_REASON_ID } from './reasons';
 
 const mockClassGroup = { id: 'class-ce1a', type: 'CLASS' };
 
@@ -112,22 +113,38 @@ const mockRegister = (
   students,
 });
 
-/** Morning: just created, with an absence pre-marked by the head teacher. */
+/**
+ * Morning: just created, with two absences pre-marked by the head teacher: one
+ * without reason, one with a long reason.
+ */
 export const mockRegisterMorning = mockRegister(
   mockCourseMorning,
   RegisterState.TODO,
-  mockClassStudents().map((student) =>
-    student.id === 'student-5'
-      ? {
-          ...student,
-          events: [
-            mockAbsence(MOCK_REGISTER_MORNING_ID, mockCourseMorning, {
-              counsellor_input: true,
-            }),
-          ],
-        }
-      : student,
-  ),
+  mockClassStudents().map((student) => {
+    if (student.id === 'student-5') {
+      return {
+        ...student,
+        events: [
+          mockAbsence(MOCK_REGISTER_MORNING_ID, mockCourseMorning, {
+            counsellor_input: true,
+          }),
+        ],
+      };
+    }
+    if (student.id === 'student-8') {
+      return {
+        ...student,
+        events: [
+          mockAbsence(MOCK_REGISTER_MORNING_ID, mockCourseMorning, {
+            id: 9500,
+            counsellor_input: true,
+            reason_id: MOCK_LONG_REASON_ID,
+          }),
+        ],
+      };
+    }
+    return student;
+  }),
 );
 
 /** Afternoon: validated, with an absence. */

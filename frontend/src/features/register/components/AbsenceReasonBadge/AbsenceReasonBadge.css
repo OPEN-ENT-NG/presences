@@ -1,0 +1,21 @@
+/* The room left between the name of the student and the selector */
+.absence-reason {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: flex-end;
+  min-width: 8rem;
+}
+
+.absence-reason__badge {
+  max-width: 34rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 767.98px) {
+  /* Small screens: on its own line, under the name */
+  .absence-reason {
+    flex: none;
+    justify-content: flex-start;
+  }
+}

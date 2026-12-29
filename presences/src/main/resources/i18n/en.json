@@ -213,6 +213,8 @@
   "presences.register.presence.student": "Attendance of [[name]]",
   "presences.register.absence.add": "Add an absence",
   "presences.register.absence.student": "Absence [[name]]",
+  "presences.register.absence.reason.label": "Reason: [[reason]]",
+  "presences.register.absence.reason.none": "Absence without reason",
   "presences.register.absence.reason.placeholder": "Select a reason",
   "presences.register.period.afternoon.groups": "Afternoon of [[date]] for [[groups]]",
   "presences.register.period.morning.groups": "Morning of [[date]] for [[groups]]",

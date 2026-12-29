@@ -53,6 +53,9 @@ beforeAll(() => {
     'presences.register.absence.add': 'Ajout d’une absence',
     'presences.register.absence.edit': 'Modification d’une absence',
     'presences.register.absence.student': 'Absence [[name]]',
+    'presences.register.absence.reason.label': 'Motif : [[reason]]',
+    'presences.register.absence.reason.none': 'Absence sans motif',
+    'presences.in.structure': 'Présence dans l’établissement',
     'presences.register.absence.reason.placeholder': 'Sélectionner un motif',
     'presences.register.period.morning.groups':
       'Matinée du [[date]] des [[groups]]',
@@ -262,6 +265,8 @@ describe('marking a student absent', () => {
 
   const errorMessage = "Erreur lors de la modification de l'absence";
 
+  const badgeTestId = /^presences-badge-absence-reason-/;
+
   const absenceDialog = () =>
     screen.findByRole('dialog', { name: 'Ajout d’une absence' });
 
@@ -432,6 +437,64 @@ describe('marking a student absent', () => {
     expect(lea.absent()).toBeChecked();
   });
 
+  it('shows the reason on the row once the absence is confirmed, and removes it with the absence', async () => {
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const lea = await choicesOf('PETIT Léa');
+    const row = screen.getByTestId('presences-row-student-student-1');
+    expect(within(row).queryByTestId(badgeTestId)).not.toBeInTheDocument();
+    fireEvent.click(lea.absent());
+    const dialog = await absenceDialog();
+    fireEvent.click(await reasonSelectOf(dialog));
+    fireEvent.click(
+      await within(dialog).findByRole('menuitem', {
+        name: 'Incident de transports',
+      }),
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Valider' }));
+
+    expect(
+      await within(row).findByText('Motif : Incident de transports'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(lea.present());
+
+    await waitFor(() =>
+      expect(within(row).queryByTestId(badgeTestId)).not.toBeInTheDocument(),
+    );
+  });
+
+  it.each([
+    ['an absence without reason', null, 'Absence sans motif'],
+    ['the multiple reasons as no reason', -1, 'Absence sans motif'],
+    ['a reason hidden since then', 4, 'Motif : Ancien motif'],
+    ['a system reason', -2, 'Motif : Présence dans l’établissement'],
+  ])('shows on the row %s', async (_, reasonId, text) => {
+    eventsOf('student-5')[0]!.reason_id = reasonId;
+
+    openRegister(MOCK_REGISTER_MORNING_ID);
+
+    const row = await screen.findByTestId('presences-row-student-student-5');
+    expect(await within(row).findByTestId(badgeTestId)).toHaveTextContent(text);
+  });
+
+  it('shows no reason on the row when the reasons cannot be read', async () => {
+    let requests = 0;
+    server.use(
+      http.get(`${baseUrl}/reasons`, () => {
+        requests++;
+        return new HttpResponse(null, { status: 403 });
+      }),
+    );
+    eventsOf('student-5')[0]!.reason_id = 1;
+
+    openRegister(MOCK_REGISTER_MORNING_ID);
+
+    const row = await screen.findByTestId('presences-row-student-student-5');
+    await waitFor(() => expect(requests).toBeGreaterThan(0));
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(within(row).queryByTestId(badgeTestId)).not.toBeInTheDocument();
+  });
+
   it('only lists the reasons that are not hidden', async () => {
     openRegister(MOCK_REGISTER_MORNING_ID);
     const lea = await choicesOf('PETIT Léa');
@@ -445,6 +508,7 @@ describe('marking a student absent', () => {
       'Maladie de l’enfant',
       'Réunion solennelle de famille',
       'Incident de transports',
+      'Déplacement familial de longue durée à l’étranger pour raisons exceptionnelles',
     ]);
   });
 
@@ -587,7 +651,13 @@ describe('marking a student absent', () => {
     const dialog = await editDialog();
     const select = await reasonSelectOf(dialog);
     fireEvent.click(select);
-    expect(await within(dialog).findAllByRole('menuitem')).toHaveLength(3);
+    // Wait for the reasons to be listed before looking for the hidden one
+    await within(dialog).findByRole('menuitem', {
+      name: 'Incident de transports',
+    });
+    expect(
+      within(dialog).queryByRole('menuitem', { name: 'Ancien motif' }),
+    ).not.toBeInTheDocument();
     expect(select).toHaveTextContent('Sélectionner un motif');
   });
 

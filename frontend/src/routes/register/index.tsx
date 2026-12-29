@@ -85,6 +85,7 @@ const RegisterContent = () => {
           <StudentRow
             key={student.id}
             registerId={registerId}
+            structureId={register.structure_id}
             student={student}
             onOpenAbsence={() => setAbsenceStudentId(student.id)}
           />

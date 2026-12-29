@@ -45,7 +45,7 @@
 
 .register-student__identity {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   align-items: center;
   gap: var(--primitive-spacer-12);
   min-width: 0;
@@ -72,8 +72,10 @@
 
 .register-student__actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--primitive-spacer-16);
+  margin-inline-start: auto;
 }
 
 /* Skeleton: block modifier + element, to win over the radius of the framework blocks */
@@ -131,7 +133,7 @@
     align-items: flex-end;
   }
 
-  /* Mobile: identity, then the buttons on their own line, aligned right */
+  /* Small screens: identity, then the buttons on their own line, aligned right */
   .register-student {
     flex-direction: column;
     align-items: stretch;
