@@ -7,10 +7,10 @@ import {
 } from '@edifice.io/react';
 import { IconError } from '@edifice.io/react/icons';
 import { useQuery } from '@tanstack/react-query';
-import { useId, useLayoutEffect, useEffect, useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RegisterEvent, RegisterStudent } from '~/models/register';
 import { useRestoreFocus } from '~/hooks/useRestoreFocus';
+import { RegisterEvent, RegisterStudent } from '~/models/register';
 import { absenceReasonsQueryOptions } from '~/services/queries/reason';
 import { useStudentAbsence } from '../../hooks/useStudentAbsence';
 import { absenceOf } from '../../utils/absence';
