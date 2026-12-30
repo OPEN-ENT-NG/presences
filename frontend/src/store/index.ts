@@ -5,4 +5,3 @@
  * * * * * * * * * * * * * * * * * * * * * * * * * * * *
  */
 export * from './rights';
-export * from './absenceModal';

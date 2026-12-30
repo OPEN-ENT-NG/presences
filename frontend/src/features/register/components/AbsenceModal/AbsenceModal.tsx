@@ -7,11 +7,10 @@ import {
 } from '@edifice.io/react';
 import { IconError } from '@edifice.io/react/icons';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useLayoutEffect, useState } from 'react';
+import { useId, useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RegisterEvent, RegisterStudent } from '~/models/register';
 import { absenceReasonsQueryOptions } from '~/services/queries/reason';
-import { useAbsenceModal } from '~/store/absenceModal';
 import { useStudentAbsence } from '../../hooks/useStudentAbsence';
 import { absenceOf } from '../../utils/absence';
 import { EventCard } from '../EventCard/EventCard';
@@ -25,20 +24,22 @@ interface AbsenceModalProps {
   registerId: number;
   structureId: string;
   students: RegisterStudent[];
+  studentId: string | null;
   subtitle: string;
+  onClose: () => void;
 }
 
 export const AbsenceModal = ({
   registerId,
   structureId,
   students,
+  studentId,
   subtitle,
+  onClose,
 }: AbsenceModalProps) => {
-  const { studentId, close } = useAbsenceModal();
   const student = students.find(({ id }) => id === studentId);
   const isOpen = !!student;
 
-  useEffect(() => close, [close]);
   useRestoreFocus(isOpen);
 
   if (!student) return null;
@@ -50,7 +51,7 @@ export const AbsenceModal = ({
       data-testid="presences-modal-absence"
       size="m"
       isOpen={isOpen}
-      onModalClose={close}
+      onModalClose={onClose}
     >
       <AbsenceForm
         registerId={registerId}
@@ -59,7 +60,7 @@ export const AbsenceModal = ({
         subtitle={subtitle}
         absence={absence}
         initialValues={{ reasonId: absence?.reason_id ?? null }}
-        onClose={close}
+        onClose={onClose}
       />
     </ModalBeta>
   );

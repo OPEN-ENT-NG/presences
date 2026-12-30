@@ -1,5 +1,5 @@
 import { Heading } from '@edifice.io/react';
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { QueryClient, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { LoaderFunctionArgs, useLoaderData } from 'react-router-dom';
@@ -54,6 +54,7 @@ export const loader =
 const RegisterContent = () => {
   const { t, i18n } = useTranslation('presences');
   const { registerId } = useLoaderData<ReturnType<typeof loader>>();
+  const [absenceStudentId, setAbsenceStudentId] = useState<string | null>(null);
   // Already in the cache: the loader waited for it
   const { data: register } = useSuspenseQuery(registerQueryOptions(registerId));
   const { data: course } = useQuery({
@@ -85,6 +86,7 @@ const RegisterContent = () => {
             key={student.id}
             registerId={registerId}
             student={student}
+            onOpenAbsence={() => setAbsenceStudentId(student.id)}
           />
         ))}
       </ul>
@@ -93,9 +95,11 @@ const RegisterContent = () => {
         registerId={registerId}
         structureId={register.structure_id}
         students={register.students}
+        studentId={absenceStudentId}
         subtitle={
           groups ? t(`${period}.groups`, { date, groups }) : periodLabel
         }
+        onClose={() => setAbsenceStudentId(null)}
       />
     </div>
   );
