@@ -26,3 +26,16 @@ export interface EventSlot {
 export interface AbsenceToCreate extends EventSlot {
   reasonId: number | null;
 }
+
+export interface AbsenceReasonChange extends EventSlot {
+  absenceId: number;
+  reasonId: number | null;
+  structureId: string;
+}
+
+export interface EventsReasonPayload {
+  events: (EventPayload & { id: number })[];
+  reasonId: number | null;
+  student_id: string;
+  structure_id: string;
+}

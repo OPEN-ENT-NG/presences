@@ -1,9 +1,11 @@
 import { odeServices } from '@edifice.io/client';
 import {
+  AbsenceReasonChange,
   AbsenceToCreate,
   CreatedEvent,
   EventPayload,
   EventSlot,
+  EventsReasonPayload,
 } from '~/models/event';
 import { EventType } from '~/models/register';
 import { baseUrl } from '.';
@@ -36,6 +38,27 @@ export const createEventService = () => {
         ...slotPayload(slot, EventType.ABSENCE),
         reason_id: reasonId,
       });
+    },
+
+    /**
+     * The back also changes the reason of the absence of the student over the
+     * same period.
+     */
+    updateAbsenceReason({
+      absenceId,
+      reasonId,
+      structureId,
+      ...slot
+    }: AbsenceReasonChange) {
+      const payload: EventsReasonPayload = {
+        events: [{ id: absenceId, ...slotPayload(slot, EventType.ABSENCE) }],
+        reasonId,
+        student_id: slot.studentId,
+        structure_id: structureId,
+      };
+      return checkHttpError(
+        odeServices.http().putJson<void>(`${baseUrl}/events/reason`, payload),
+      );
     },
 
     /**

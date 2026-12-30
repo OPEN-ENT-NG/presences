@@ -1,5 +1,5 @@
 import { HttpResponse, http } from 'msw';
-import { EventPayload } from '~/models/event';
+import { EventPayload, EventsReasonPayload } from '~/models/event';
 import { EventType } from '~/models/register';
 import { baseUrl } from '~/services/api';
 import { mockEvent, mockRegisters } from '../datas/registers';
@@ -40,6 +40,18 @@ export const eventHandlers = [
     }
     student.events = [...student.events, event];
     return HttpResponse.json({ id: event.id }, { status: 201 });
+  }),
+
+  http.put(`${baseUrl}/events/reason`, async ({ request }) => {
+    const body = (await request.json()) as EventsReasonPayload;
+    body.events.forEach(({ id }) => {
+      const student = studentWithEvent(id);
+      if (!student) return;
+      student.events = student.events.map((event) =>
+        event.id === id ? { ...event, reason_id: body.reasonId } : event,
+      );
+    });
+    return HttpResponse.json({ status: 'ok' });
   }),
 
   // Delete an event

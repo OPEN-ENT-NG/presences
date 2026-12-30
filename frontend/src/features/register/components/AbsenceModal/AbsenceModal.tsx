@@ -9,10 +9,11 @@ import { IconError } from '@edifice.io/react/icons';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RegisterStudent } from '~/models/register';
+import { RegisterEvent, RegisterStudent } from '~/models/register';
 import { absenceReasonsQueryOptions } from '~/services/queries/reason';
 import { useAbsenceModal } from '~/store/absenceModal';
 import { useStudentAbsence } from '../../hooks/useStudentAbsence';
+import { absenceOf } from '../../utils/absence';
 import { EventCard } from '../EventCard/EventCard';
 import './AbsenceModal.css';
 
@@ -41,6 +42,7 @@ export const AbsenceModal = ({
   useRestoreFocus(isOpen);
 
   if (!student) return null;
+  const absence = absenceOf(student);
 
   return (
     <ModalBeta
@@ -55,7 +57,8 @@ export const AbsenceModal = ({
         structureId={structureId}
         student={student}
         subtitle={subtitle}
-        initialValues={{ reasonId: null }}
+        absence={absence}
+        initialValues={{ reasonId: absence?.reason_id ?? null }}
         onClose={close}
       />
     </ModalBeta>
@@ -77,6 +80,7 @@ interface AbsenceFormProps {
   structureId: string;
   student: RegisterStudent;
   subtitle: string;
+  absence: RegisterEvent | undefined;
   initialValues: AbsenceFormValues;
   onClose: () => void;
 }
@@ -86,6 +90,7 @@ const AbsenceForm = ({
   structureId,
   student,
   subtitle,
+  absence,
   initialValues,
   onClose,
 }: AbsenceFormProps) => {
@@ -104,14 +109,21 @@ const AbsenceForm = ({
   );
 
   const confirm = () => {
-    mutate({ absent: true, reasonId });
+    if (!absence) mutate({ absent: true, reasonId });
+    else if (reasonId !== absence.reason_id) {
+      mutate({ absent: true, absenceId: absence.id, reasonId });
+    }
     onClose();
   };
 
   return (
     <>
       <ModalBeta.Header onModalClose={onClose} subtitle={subtitle}>
-        {t('presences.register.absence.add')}
+        {t(
+          absence
+            ? 'presences.register.absence.edit'
+            : 'presences.register.absence.add',
+        )}
       </ModalBeta.Header>
       <ModalBeta.Body className="absence-modal">
         <EventCard

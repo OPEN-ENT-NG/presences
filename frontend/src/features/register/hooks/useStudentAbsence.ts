@@ -9,6 +9,7 @@ import {
   AbsenceChange,
   addAbsence,
   removeAbsence,
+  withAbsenceReason,
   withStudentEvents,
 } from '../utils/absence';
 
@@ -93,6 +94,17 @@ export const useStudentAbsence = (registerId: number, studentId: string) => {
         await deleteEvent(change.absenceId);
         return {};
       }
+      if (change.absenceId !== undefined) {
+        const absenceId = serverIdOf(change.absenceId);
+        if (absenceId === undefined) throw new Error('Absence not created');
+        await eventService.updateAbsenceReason({
+          ...slot,
+          absenceId,
+          reasonId: change.reasonId,
+          structureId: register.structure_id,
+        });
+        return {};
+      }
       const absence = await eventService.createAbsence({
         ...slot,
         reasonId: change.reasonId,
@@ -107,6 +119,10 @@ export const useStudentAbsence = (registerId: number, studentId: string) => {
       const previousEvents = student?.events;
       if (!register || !change.absent) {
         setStudentEvents(removeAbsence);
+        return { previousEvents };
+      }
+      if (change.absenceId !== undefined) {
+        setStudentEvents(withAbsenceReason(change.reasonId));
         return { previousEvents };
       }
       const absence = temporaryEvent(register, registerId, {

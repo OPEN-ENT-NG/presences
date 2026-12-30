@@ -53,6 +53,7 @@ export const StudentRow = ({ registerId, student }: StudentRowProps) => {
               mutate({ absent: false, absenceId: absence.id });
             }
           }}
+          onAbsentClickAgain={() => openAbsenceModal(student.id)}
         />
       </div>
     </li>
