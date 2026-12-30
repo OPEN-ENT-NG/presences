@@ -18,6 +18,7 @@ export interface IInitService {
     getPresencesInitStatus(structureId: string): Promise<boolean>;
     getViescoInitStatus(structureId: string): Promise<IInitStatusResponse>;
 
+    initPresences(structureId: string, initType: INIT_TYPE): Promise<HttpResponse>;
     initViesco(structureId: string, initType: INIT_TYPE, initForm: InitForm): Promise<HttpResponse>;
 
     getTeachersInitializationStatus(structureId: string): Promise<IInitTeachersResponse>;
@@ -36,6 +37,10 @@ export const initService: IInitService = {
     getViescoInitStatus: async (structureId: string): Promise<IInitStatusResponse> => {
         return http.get(`/viescolaire/structures/${structureId}/initialization`)
             .then((res: HttpResponse) => res.data);
+    },
+
+    initPresences: async (structureId: string, initType: INIT_TYPE): Promise<HttpResponse> => {
+        return http.post(`/presences/initialization/structures/${structureId}`, {init_type: initType});
     },
 
     initViesco: async (structureId: string, initType: INIT_TYPE, initForm: InitForm): Promise<HttpResponse> => {

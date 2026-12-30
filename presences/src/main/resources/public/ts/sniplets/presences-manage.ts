@@ -8,10 +8,18 @@ import {
 } from "@common/core/enum/incidents-event";
 import {PRESENCES_ACTION, PRESENCES_DISCIPLINE} from "@common/core/enum/presences-event";
 import {IAngularEvent} from "angular";
+import {model, toasts} from "entcore";
+import {INIT_TYPE} from "../core/enum/init-type";
+import rights from "../rights";
+import {IInitStatusResponse, initService} from "../services";
+
+declare let window: any;
 
 console.log("presenceManage sniplet");
 
 interface ViewModel {
+    initialized: boolean;
+
     safeApply(fn?: () => void): void;
 
     scrollToElement($element, option?: string): void;
@@ -19,6 +27,10 @@ interface ViewModel {
     sendEvent(event, data): void;
 
     respondEvent(event, data): void;
+
+    init(initType: INIT_TYPE): Promise<void>;
+
+    hasRight(right: string): boolean;
 }
 
 function safeApply() {
@@ -34,8 +46,31 @@ function safeApply() {
     });
 }
 
+function fetchInitializationStatus(): void {
+    initService.getPresencesInitStatus(window.model.vieScolaire.structure.id).then((status: boolean) => {
+        if (status !== undefined) vm.initialized = status;
+        else vm.initialized = false;
+        vm.safeApply();
+    })
+    .catch(err => console.error('Failed to retrieve structure initialization status', err));
+}
+
 const vm: ViewModel = {
+    initialized: true,
     safeApply: null,
+    async init(initType: INIT_TYPE): Promise<void> {
+        try {
+            initService.initPresences(window.model.vieScolaire.structure.id, initType).then(() => {
+                toasts.confirm(initType == INIT_TYPE.ONE_D ? "presences.init.1d.success" : "presences.init.2d.success");
+                vm.initialized = true;
+                presencesManage.that.$broadcast('reload');
+                vm.safeApply();
+            });
+        } catch (err) {
+            toasts.warning('presences.init.error');
+            throw err;
+        }
+    },
 
     /**
      * Scroll To Element
@@ -76,6 +111,10 @@ const vm: ViewModel = {
                 presencesManage.that.$broadcast(INCIDENTS_PUNISHMENT_TYPE_EVENT.TRANSMIT, data);
                 break;
         }
+    },
+
+    hasRight(right: string): boolean {
+        return model.me.hasWorkflow(rights.workflow[right]);
     },
 
     respondEvent(event, args): void {
@@ -119,8 +158,11 @@ export const presencesManage = {
             this.setHandler();
             presencesManage.that = this;
             vm.safeApply = safeApply;
+            fetchInitializationStatus();
         },
         setHandler: function () {
+            this.$watch(() => window.model.vieScolaire.structure, fetchInitializationStatus);
+
             /* presence discipline event */
             this.$on(PRESENCES_DISCIPLINE.SEND, (event: IAngularEvent, args) => vm.sendEvent(event, args));
             this.$on(PRESENCES_DISCIPLINE.SEND_BACK, (event: IAngularEvent, args) => vm.respondEvent(event, args));
