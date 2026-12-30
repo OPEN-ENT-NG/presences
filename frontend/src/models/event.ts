@@ -39,3 +39,8 @@ export interface EventsReasonPayload {
   student_id: string;
   structure_id: string;
 }
+
+/** From the start of the register to the arrival of the student. */
+export interface LatenessToSave extends EventSlot {
+  reasonId: number | null;
+}

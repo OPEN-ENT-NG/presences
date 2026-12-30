@@ -1,0 +1,11 @@
+.lateness-departure-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--primitive-spacer-16);
+}
+
+.lateness-departure-modal__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--primitive-spacer-8);
+}

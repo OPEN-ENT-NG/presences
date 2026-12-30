@@ -36,3 +36,20 @@ export const mockAbsenceReasons: Reason[] = [
     hidden: true,
   }),
 ];
+
+const mockLatenessReason = (
+  id: number,
+  label: string,
+  overrides: Partial<Reason> = {},
+) =>
+  mockReason(id, label, { reason_type_id: ReasonType.LATENESS, ...overrides });
+
+export const MOCK_HIDDEN_LATENESS_REASON_ID = 13;
+
+export const mockLatenessReasons: Reason[] = [
+  mockLatenessReason(11, 'Panne de réveil'),
+  mockLatenessReason(12, 'Retard de bus'),
+  mockLatenessReason(MOCK_HIDDEN_LATENESS_REASON_ID, 'Ancien motif de retard', {
+    hidden: true,
+  }),
+];

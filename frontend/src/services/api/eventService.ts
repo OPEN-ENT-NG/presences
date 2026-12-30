@@ -6,6 +6,7 @@ import {
   EventPayload,
   EventSlot,
   EventsReasonPayload,
+  LatenessToSave,
 } from '~/models/event';
 import { EventType } from '~/models/register';
 import { baseUrl } from '.';
@@ -58,6 +59,33 @@ export const createEventService = () => {
       };
       return checkHttpError(
         odeServices.http().putJson<void>(`${baseUrl}/events/reason`, payload),
+      );
+    },
+
+    /**
+     * Mark a student late on a register. The back keeps the absence of the
+     * student, if any: it has to be deleted separately.
+     */
+    createLateness({ reasonId, ...slot }: LatenessToSave) {
+      return createEvent({
+        ...slotPayload(slot, EventType.LATENESS),
+        reason_id: reasonId,
+      });
+    },
+
+    /**
+     * Edit the arrival time and the reason of a lateness.
+     * @param eventId - Identifier of the lateness.
+     */
+    updateLateness(eventId: number, { reasonId, ...slot }: LatenessToSave) {
+      const payload: EventPayload = {
+        ...slotPayload(slot, EventType.LATENESS),
+        reason_id: reasonId,
+      };
+      return checkHttpError(
+        odeServices
+          .http()
+          .putJson<void>(`${baseUrl}/events/${eventId}`, payload),
       );
     },
 

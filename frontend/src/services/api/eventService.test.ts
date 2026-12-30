@@ -114,6 +114,66 @@ describe('eventService.updateAbsenceReason', () => {
   });
 });
 
+const lateness = { ...slot, endDate: '2026-10-13T09:15:00', reasonId: 11 };
+
+const latenessPayload: EventPayload = {
+  register_id: 12,
+  student_id: 'student-1',
+  type_id: 2,
+  start_date: '2026-10-13T08:30:00.000',
+  end_date: '2026-10-13T09:15:00',
+  reason_id: 11,
+};
+
+describe('eventService.createLateness', () => {
+  test('posts a lateness ending at the arrival and returns its id', async () => {
+    let body: unknown;
+    server.use(
+      http.post(`${baseUrl}/events`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ id: 502 }, { status: 201 });
+      }),
+    );
+
+    const created = await eventService.createLateness(lateness);
+
+    expect(body).toStrictEqual(latenessPayload);
+    expect(created.id).toBe(502);
+  });
+});
+
+describe('eventService.updateLateness', () => {
+  test('puts the lateness by its identifier', async () => {
+    let updated: unknown;
+    server.use(
+      http.put(`${baseUrl}/events/:id`, async ({ params, request }) => {
+        updated = { id: params.id, body: await request.json() };
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    await eventService.updateLateness(502, { ...lateness, reasonId: null });
+
+    expect(updated).toStrictEqual({
+      id: '502',
+      body: { ...latenessPayload, reason_id: null },
+    });
+  });
+
+  test('rejects with the HTTP status when the API fails', async () => {
+    server.use(
+      http.put(
+        `${baseUrl}/events/:id`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+
+    await expect(
+      eventService.updateLateness(502, lateness),
+    ).rejects.toMatchObject({ name: 'HttpError', status: 500 });
+  });
+});
+
 describe('eventService.deleteEvent', () => {
   test('deletes the event by its identifier', async () => {
     let deletedId: string | undefined;
