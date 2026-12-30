@@ -1,0 +1,8 @@
+/* The dots are horizontal in the mockup, vertical in the framework icon */
+.student-actions-menu__trigger svg {
+  transform: rotate(90deg);
+}
+
+.student-actions-menu__trigger.btn[aria-expanded='true'] {
+  background-color: var(--color-primary-pale);
+}

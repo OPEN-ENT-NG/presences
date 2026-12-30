@@ -1,4 +1,5 @@
 import { Avatar, useDirectory } from '@edifice.io/react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import forgoingError from '~/assets/icons/forgoing-error.svg';
 import { RegisterStudent } from '~/models/register';
@@ -6,6 +7,8 @@ import { useStudentAbsence } from '../hooks/useStudentAbsence';
 import { absenceOf } from '../utils/absence';
 import { AbsenceReasonBadge } from './AbsenceReasonBadge/AbsenceReasonBadge';
 import { AbsenceSelector } from './AbsenceSelector/AbsenceSelector';
+import { LatenessDepartureModal } from './LatenessDepartureModal/LatenessDepartureModal';
+import { StudentActionsMenu } from './StudentActionsMenu/StudentActionsMenu';
 
 interface StudentRowProps {
   registerId: number;
@@ -22,6 +25,7 @@ export const StudentRow = ({
 }: StudentRowProps) => {
   const { t } = useTranslation('presences');
   const { mutate } = useStudentAbsence(registerId, student.id);
+  const [isLatenessModalOpen, setIsLatenessModalOpen] = useState(false);
   const absence = absenceOf(student);
   const { getAvatarURL } = useDirectory();
   const lastCourseAbsent = t('presences.register.last.course.absent');
@@ -69,7 +73,14 @@ export const StudentRow = ({
           }}
           onAbsentClickAgain={onOpenAbsence}
         />
+        <StudentActionsMenu
+          student={student}
+          onLatenessClick={() => setIsLatenessModalOpen(true)}
+        />
       </div>
+      {isLatenessModalOpen && (
+        <LatenessDepartureModal onClose={() => setIsLatenessModalOpen(false)} />
+      )}
     </li>
   );
 };
