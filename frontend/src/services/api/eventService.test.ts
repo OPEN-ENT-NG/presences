@@ -1,21 +1,23 @@
 import { HttpResponse, http } from 'msw';
 import { server } from '~/mocks/server';
-import { CreateEventPayload } from '~/models/event';
+import { EventPayload, EventsReasonPayload } from '~/models/event';
 import { baseUrl, eventService } from '.';
 
-const absence = {
+const slot = {
   registerId: 12,
   studentId: 'student-1',
   startDate: '2026-10-13T08:30:00.000',
   endDate: '2026-10-13T11:45:00.000',
 };
 
+const absence = { ...slot, reasonId: 3 };
+
 describe('eventService.createAbsence', () => {
-  test('posts an absence of the student and returns its id', async () => {
-    let body: CreateEventPayload | undefined;
+  test('posts an absence of the student with its reason and returns its id', async () => {
+    let body: EventPayload | undefined;
     server.use(
       http.post(`${baseUrl}/events`, async ({ request }) => {
-        body = (await request.json()) as CreateEventPayload;
+        body = (await request.json()) as EventPayload;
         return HttpResponse.json({ id: 501 }, { status: 201 });
       }),
     );
@@ -28,8 +30,23 @@ describe('eventService.createAbsence', () => {
       type_id: 1,
       start_date: '2026-10-13T08:30:00.000',
       end_date: '2026-10-13T11:45:00.000',
+      reason_id: 3,
     });
     expect(created.id).toBe(501);
+  });
+
+  test('posts an absence without reason', async () => {
+    let body: EventPayload | undefined;
+    server.use(
+      http.post(`${baseUrl}/events`, async ({ request }) => {
+        body = (await request.json()) as EventPayload;
+        return HttpResponse.json({ id: 501 }, { status: 201 });
+      }),
+    );
+
+    await eventService.createAbsence({ ...slot, reasonId: null });
+
+    expect(body?.reason_id).toBeNull();
   });
 
   test('rejects with the HTTP status when the API fails', async () => {
@@ -44,6 +61,56 @@ describe('eventService.createAbsence', () => {
       name: 'HttpError',
       status: 500,
     });
+  });
+});
+
+describe('eventService.updateAbsenceReason', () => {
+  const change = {
+    ...slot,
+    absenceId: 501,
+    reasonId: 2,
+    structureId: 'structure-1',
+  };
+
+  test('puts the new reason of the absence of the student', async () => {
+    let body: EventsReasonPayload | undefined;
+    server.use(
+      http.put(`${baseUrl}/events/reason`, async ({ request }) => {
+        body = (await request.json()) as EventsReasonPayload;
+        return HttpResponse.json({ status: 'ok' });
+      }),
+    );
+
+    await eventService.updateAbsenceReason(change);
+
+    expect(body).toStrictEqual({
+      events: [
+        {
+          id: 501,
+          register_id: 12,
+          student_id: 'student-1',
+          type_id: 1,
+          start_date: '2026-10-13T08:30:00.000',
+          end_date: '2026-10-13T11:45:00.000',
+        },
+      ],
+      reasonId: 2,
+      student_id: 'student-1',
+      structure_id: 'structure-1',
+    });
+  });
+
+  test('rejects with the HTTP status when the API fails', async () => {
+    server.use(
+      http.put(
+        `${baseUrl}/events/reason`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+
+    await expect(
+      eventService.updateAbsenceReason(change),
+    ).rejects.toMatchObject({ name: 'HttpError', status: 500 });
   });
 });
 

@@ -1,10 +1,11 @@
 import { Heading } from '@edifice.io/react';
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { QueryClient, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { LoaderFunctionArgs, useLoaderData } from 'react-router-dom';
 import { BackButton } from '~/components/BackButton/BackButton';
 import {
+  AbsenceModal,
   RegisterFooter,
   RegisterSkeleton,
   StudentRow,
@@ -18,6 +19,7 @@ import { CourseDay, findCourse } from '~/models/course';
 import { Register as RegisterModel } from '~/models/register';
 import { HttpError } from '~/services/api';
 import { coursesQueryOptions } from '~/services/queries/course';
+import { absenceReasonsQueryOptions } from '~/services/queries/reason';
 import { registerQueryOptions } from '~/services/queries/register';
 
 /** The day of the register, where its course is. */
@@ -40,6 +42,9 @@ export const loader =
       staleTime: 'static',
     });
 
+    void queryClient.prefetchQuery(
+      absenceReasonsQueryOptions(register.structure_id),
+    );
     await queryClient
       .query(coursesQueryOptions(courseDayOf(register)))
       .catch(() => undefined);
@@ -49,6 +54,7 @@ export const loader =
 const RegisterContent = () => {
   const { t, i18n } = useTranslation('presences');
   const { registerId } = useLoaderData<ReturnType<typeof loader>>();
+  const [absenceStudentId, setAbsenceStudentId] = useState<string | null>(null);
   // Already in the cache: the loader waited for it
   const { data: register } = useSuspenseQuery(registerQueryOptions(registerId));
   const { data: course } = useQuery({
@@ -58,6 +64,8 @@ const RegisterContent = () => {
 
   const date = formatRegisterDay(register.start_date, i18n.language);
   const groups = course ? formatCourseGroups(course) : '';
+  const period = `presences.register.period.${getDayPeriod(register.start_date)}`;
+  const periodLabel = t(period, { date });
 
   return (
     <div className="register">
@@ -70,11 +78,7 @@ const RegisterContent = () => {
             ? t('presences.register.groups.title', { groups })
             : t('presences.register')}
         </Heading>
-        <p>
-          {t(`presences.register.period.${getDayPeriod(register.start_date)}`, {
-            date,
-          })}
-        </p>
+        <p>{periodLabel}</p>
       </div>
       <ul className="register__students">
         {sortStudentsByName(register.students).map((student) => (
@@ -82,10 +86,21 @@ const RegisterContent = () => {
             key={student.id}
             registerId={registerId}
             student={student}
+            onOpenAbsence={() => setAbsenceStudentId(student.id)}
           />
         ))}
       </ul>
       <RegisterFooter />
+      <AbsenceModal
+        registerId={registerId}
+        structureId={register.structure_id}
+        students={register.students}
+        studentId={absenceStudentId}
+        subtitle={
+          groups ? t(`${period}.groups`, { date, groups }) : periodLabel
+        }
+        onClose={() => setAbsenceStudentId(null)}
+      />
     </div>
   );
 };

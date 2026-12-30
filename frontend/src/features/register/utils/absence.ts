@@ -42,6 +42,20 @@ export const addAbsence =
 export const removeAbsence = (events: RegisterEvent[]) =>
   events.filter(({ type_id }) => type_id !== EventType.ABSENCE);
 
-/** `absenceId`: the absence seen when the student is marked present. */
+/** Found by its type: its temporary id may have been replaced since. */
+export const withAbsenceReason =
+  (reasonId: number | null) => (events: RegisterEvent[]) =>
+    events.map((event) =>
+      event.type_id === EventType.ABSENCE
+        ? { ...event, reason_id: reasonId }
+        : event,
+    );
+
+/**
+ * `absenceId`: the absence seen when the student is marked present, or the
+ * absence whose reason changes.
+ */
 export type AbsenceChange =
-  { absent: true } | { absent: false; absenceId: number };
+  | { absent: true; reasonId: number | null; absenceId?: undefined }
+  | { absent: true; reasonId: number | null; absenceId: number }
+  | { absent: false; absenceId: number };

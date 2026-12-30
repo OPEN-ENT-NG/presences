@@ -1,5 +1,6 @@
 import { courseHandlers } from './handlers/course-handlers';
 import { eventHandlers } from './handlers/event-handlers';
+import { reasonHandlers } from './handlers/reason-handlers';
 import { registerHandlers } from './handlers/register-handlers';
 
 /**
@@ -9,5 +10,6 @@ import { registerHandlers } from './handlers/register-handlers';
 export const handlers = [
   ...courseHandlers,
   ...eventHandlers,
+  ...reasonHandlers,
   ...registerHandlers,
 ];

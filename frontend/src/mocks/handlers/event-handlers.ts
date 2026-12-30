@@ -1,10 +1,15 @@
 import { HttpResponse, http } from 'msw';
-import { CreateEventPayload } from '~/models/event';
+import { EventPayload, EventsReasonPayload } from '~/models/event';
 import { EventType } from '~/models/register';
 import { baseUrl } from '~/services/api';
 import { mockEvent, mockRegisters } from '../datas/registers';
 
 let nextEventId = 10000;
+
+const studentWithEvent = (id: number) =>
+  Object.values(mockRegisters)
+    .flatMap((register) => register.students)
+    .find(({ events }) => events.some((event) => event.id === id));
 
 /**
  * MSW Handlers
@@ -13,7 +18,7 @@ let nextEventId = 10000;
 export const eventHandlers = [
   // Create an event; an absence also deletes the lateness and the departure
   http.post(`${baseUrl}/events`, async ({ request }) => {
-    const body = (await request.json()) as CreateEventPayload;
+    const body = (await request.json()) as EventPayload;
     const student = mockRegisters[body.register_id]?.students.find(
       ({ id }) => id === body.student_id,
     );
@@ -25,6 +30,7 @@ export const eventHandlers = [
       type_id: body.type_id,
       start_date: body.start_date,
       end_date: body.end_date,
+      reason_id: body.reason_id ?? null,
     });
     if (body.type_id === EventType.ABSENCE) {
       student.events = student.events.filter(
@@ -36,12 +42,22 @@ export const eventHandlers = [
     return HttpResponse.json({ id: event.id }, { status: 201 });
   }),
 
+  http.put(`${baseUrl}/events/reason`, async ({ request }) => {
+    const body = (await request.json()) as EventsReasonPayload;
+    body.events.forEach(({ id }) => {
+      const student = studentWithEvent(id);
+      if (!student) return;
+      student.events = student.events.map((event) =>
+        event.id === id ? { ...event, reason_id: body.reasonId } : event,
+      );
+    });
+    return HttpResponse.json({ status: 'ok' });
+  }),
+
   // Delete an event
   http.delete(`${baseUrl}/events/:id`, ({ params }) => {
     const id = Number(params.id);
-    const student = Object.values(mockRegisters)
-      .flatMap((register) => register.students)
-      .find(({ events }) => events.some((event) => event.id === id));
+    const student = studentWithEvent(id);
     if (!student) {
       return new HttpResponse(null, { status: 404 });
     }

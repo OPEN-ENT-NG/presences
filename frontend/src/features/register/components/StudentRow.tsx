@@ -9,9 +9,14 @@ import { AbsenceSelector } from './AbsenceSelector/AbsenceSelector';
 interface StudentRowProps {
   registerId: number;
   student: RegisterStudent;
+  onOpenAbsence: () => void;
 }
 
-export const StudentRow = ({ registerId, student }: StudentRowProps) => {
+export const StudentRow = ({
+  registerId,
+  student,
+  onOpenAbsence,
+}: StudentRowProps) => {
   const { t } = useTranslation('presences');
   const { mutate } = useStudentAbsence(registerId, student.id);
   const absence = absenceOf(student);
@@ -46,9 +51,12 @@ export const StudentRow = ({ registerId, student }: StudentRowProps) => {
           student={student}
           absent={!!absence}
           onChange={(absent) => {
-            if (absent) mutate({ absent: true });
-            else if (absence) mutate({ absent: false, absenceId: absence.id });
+            if (absent) onOpenAbsence();
+            else if (absence) {
+              mutate({ absent: false, absenceId: absence.id });
+            }
           }}
+          onAbsentClickAgain={onOpenAbsence}
         />
       </div>
     </li>
