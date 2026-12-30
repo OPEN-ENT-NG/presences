@@ -2,7 +2,7 @@ import { Heading } from '@edifice.io/react';
 import { Suspense } from 'react';
 import { QueryClient, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { LoaderFunctionArgs, useParams } from 'react-router-dom';
+import { LoaderFunctionArgs, useLoaderData } from 'react-router-dom';
 import { BackButton } from '~/components/BackButton/BackButton';
 import {
   RegisterFooter,
@@ -43,16 +43,14 @@ export const loader =
     await queryClient
       .query(coursesQueryOptions(courseDayOf(register)))
       .catch(() => undefined);
-    return null;
+    return { registerId };
   };
 
 const RegisterContent = () => {
   const { t, i18n } = useTranslation('presences');
-  const { registerId } = useParams();
+  const { registerId } = useLoaderData<ReturnType<typeof loader>>();
   // Already in the cache: the loader waited for it
-  const { data: register } = useSuspenseQuery(
-    registerQueryOptions(Number(registerId)),
-  );
+  const { data: register } = useSuspenseQuery(registerQueryOptions(registerId));
   const { data: course } = useQuery({
     ...coursesQueryOptions(courseDayOf(register)),
     select: (courses) => findCourse(courses, register.course_id),
@@ -80,7 +78,11 @@ const RegisterContent = () => {
       </div>
       <ul className="register__students">
         {sortStudentsByName(register.students).map((student) => (
-          <StudentRow key={student.id} student={student} />
+          <StudentRow
+            key={student.id}
+            registerId={registerId}
+            student={student}
+          />
         ))}
       </ul>
       <RegisterFooter />

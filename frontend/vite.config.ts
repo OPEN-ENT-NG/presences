@@ -112,7 +112,7 @@ export default ({ mode }: { mode: string }) => {
       environment: 'jsdom',
       globals: true,
       include: ['src/**/*.test.{ts,tsx}'],
-      setupFiles: ['./src/mocks/setup.ts'],
+      setupFiles: ['./src/mocks/setup.ts', './src/mocks/setup-environment.ts'],
       watch: false,
       clearMocks: true,
       restoreMocks: true,
@@ -123,7 +123,8 @@ export default ({ mode }: { mode: string }) => {
       },
       server: {
         deps: {
-          inline: ['@edifice.io/react'],
+          // Also the toasts of @edifice.io/react: deduped React, like the app
+          inline: ['@edifice.io/react', 'react-hot-toast'],
         },
       },
     },
