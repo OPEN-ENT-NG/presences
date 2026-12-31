@@ -74,6 +74,7 @@ beforeAll(() => {
     'presences.register.lateness.departure.edit':
       'Modification d’un retard ou départ',
     'presences.register.lateness.student': 'Retard [[name]]',
+    'presences.register.lateness.arrival': 'Arrivée [[time]]',
     'presences.register.lateness.arrival.time': 'Heure d’arrivée',
     'presences.register.lateness.save.error':
       'Erreur lors de l’enregistrement du retard',
@@ -940,6 +941,90 @@ describe('lateness of a student', () => {
     within(
       screen.getByTestId(`presences-row-student-${studentId}`),
     ).getByLabelText('Absent');
+
+  const arrivalOf = (studentId: string) =>
+    screen.queryByTestId(`presences-button-arrival-${studentId}`);
+
+  it('shows the arrival time of a late student only, still present, without the reason', async () => {
+    giveLateness(11);
+    openRegister(MOCK_REGISTER_MORNING_ID);
+
+    const row = await screen.findByTestId(`presences-row-student-${LEA}`);
+
+    expect(arrivalOf(LEA)).toHaveTextContent(/^Arrivée 08:40$/);
+    expect(within(row).getByLabelText('Présent')).toBeChecked();
+    expect(within(row).queryByText(/Panne de réveil/)).not.toBeInTheDocument();
+    expect(arrivalOf(JADE)).not.toBeInTheDocument();
+  });
+
+  it('opens the lateness from its arrival time, then gives the focus back', async () => {
+    giveLateness();
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const arrival = await screen.findByTestId(
+      `presences-button-arrival-${LEA}`,
+    );
+    act(() => arrival.focus());
+
+    fireEvent.click(arrival);
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Modification d’un retard ou départ',
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    await waitFor(() => expect(arrival).toHaveFocus());
+  });
+
+  it('gives the focus to the actions when the lateness is removed from its arrival time', async () => {
+    giveLateness();
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const arrival = await screen.findByTestId(
+      `presences-button-arrival-${LEA}`,
+    );
+    act(() => arrival.focus());
+    fireEvent.click(arrival);
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: /^Retard / }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Valider' }));
+
+    await waitFor(() => expect(arrivalOf(LEA)).not.toBeInTheDocument());
+    expect(screen.getByTestId(`presences-button-actions-${LEA}`)).toHaveFocus();
+  });
+
+  it('shows both the absence and the lateness of a student who has both', async () => {
+    giveLateness();
+    studentOf(LEA).events.push(
+      mockEvent(MOCK_REGISTER_MORNING_ID, {
+        id: 9601,
+        type_id: EventType.ABSENCE,
+        start_date: mockRegisterMorning.start_date,
+        end_date: mockRegisterMorning.end_date,
+        reason_id: null,
+      }),
+    );
+    openRegister(MOCK_REGISTER_MORNING_ID);
+
+    const row = await screen.findByTestId(`presences-row-student-${LEA}`);
+
+    expect(arrivalOf(LEA)).toBeInTheDocument();
+    expect(await within(row).findByText('Absence sans motif')).toBeVisible();
+  });
+
+  it('updates the arrival time on the row, then hides it once removed', async () => {
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const added = await openLateness(LEA);
+    enterTime(added, '09:15');
+    fireEvent.click(added.submit);
+    await waitFor(() =>
+      expect(arrivalOf(LEA)).toHaveTextContent('Arrivée 09:15'),
+    );
+
+    const removed = await openLateness(LEA);
+    fireEvent.click(removed.toggle);
+    fireEvent.click(removed.submit);
+
+    await waitFor(() => expect(arrivalOf(LEA)).not.toBeInTheDocument());
+  });
 
   it('cannot be confirmed without an arrival time, nor recorded by closing', async () => {
     const calls = recordCalls();

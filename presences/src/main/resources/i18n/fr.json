@@ -561,6 +561,7 @@
   "presences.register.lateness.departure.add": "Ajout d’un retard ou départ",
   "presences.register.lateness.departure.edit": "Modification d’un retard ou départ",
   "presences.register.lateness.student": "Retard [[name]]",
+  "presences.register.lateness.arrival": "Arrivée [[time]]",
   "presences.register.lateness.arrival.time": "Heure d’arrivée",
   "presences.register.lateness.save.error": "Erreur lors de l’enregistrement du retard",
   "presences.register.student.actions": "Actions pour [[name]]",

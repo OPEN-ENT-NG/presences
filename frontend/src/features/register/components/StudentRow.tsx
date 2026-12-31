@@ -1,12 +1,14 @@
 import { Avatar, useDirectory } from '@edifice.io/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import forgoingError from '~/assets/icons/forgoing-error.svg';
 import { RegisterStudent } from '~/models/register';
 import { useStudentAbsence } from '../hooks/useStudentAbsence';
 import { absenceOf } from '../utils/absence';
+import { latenessOf } from '../utils/lateness';
 import { AbsenceReasonBadge } from './AbsenceReasonBadge/AbsenceReasonBadge';
 import { AbsenceSelector } from './AbsenceSelector/AbsenceSelector';
+import { LatenessBadge } from './LatenessBadge/LatenessBadge';
 import { LatenessDepartureModal } from './LatenessDepartureModal/LatenessDepartureModal';
 import { StudentActionsMenu } from './StudentActionsMenu/StudentActionsMenu';
 
@@ -29,7 +31,9 @@ export const StudentRow = ({
   const { t } = useTranslation('presences');
   const { mutate } = useStudentAbsence(registerId, student.id);
   const [isLatenessModalOpen, setIsLatenessModalOpen] = useState(false);
+  const actionsRef = useRef<HTMLDivElement>(null);
   const absence = absenceOf(student);
+  const lateness = latenessOf(student);
   const { getAvatarURL } = useDirectory();
   const lastCourseAbsent = t('presences.register.last.course.absent');
 
@@ -64,7 +68,15 @@ export const StudentRow = ({
           onClick={onOpenAbsence}
         />
       )}
-      <div className="register-student__actions">
+      {lateness && (
+        <LatenessBadge
+          studentId={student.id}
+          lateness={lateness}
+          onClick={() => setIsLatenessModalOpen(true)}
+          actionsRef={actionsRef}
+        />
+      )}
+      <div ref={actionsRef} className="register-student__actions">
         <AbsenceSelector
           student={student}
           absent={!!absence}

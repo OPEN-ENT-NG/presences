@@ -1,0 +1,20 @@
+/* Only its place on the row: the badge is styled by the framework */
+.lateness-badge {
+  display: flex;
+  flex: 1 0 auto;
+  justify-content: flex-end;
+}
+
+.lateness-badge__button {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+@media (max-width: 767.98px) {
+  /* Small screens: on its own line, under the name */
+  .lateness-badge {
+    flex: none;
+    justify-content: flex-start;
+  }
+}
