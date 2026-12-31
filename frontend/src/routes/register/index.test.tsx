@@ -265,7 +265,7 @@ describe('marking a student absent', () => {
 
   const errorMessage = "Erreur lors de la modification de l'absence";
 
-  const badgeTestId = /^presences-badge-absence-reason-/;
+  const badgeTestId = /^presences-button-absence-reason-/;
 
   const absenceDialog = () =>
     screen.findByRole('dialog', { name: 'Ajout d’une absence' });
@@ -584,6 +584,22 @@ describe('marking a student absent', () => {
     fireEvent.keyDown(jade.absent(), { key });
 
     expect(await editDialog()).toBeInTheDocument();
+  });
+
+  it('opens the modal of an absent student from its reason, then gives the focus back', async () => {
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const reason = await screen.findByTestId(
+      'presences-button-absence-reason-student-5',
+    );
+    act(() => reason.focus());
+
+    fireEvent.click(reason);
+
+    const dialog = await editDialog();
+    expect(within(dialog).getByText('Absence MOREAU Jade')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    await editDialogClosed();
+    expect(reason).toHaveFocus();
   });
 
   it('does not open the modal with another key, nor from the present choice', async () => {

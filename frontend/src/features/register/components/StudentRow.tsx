@@ -54,6 +54,7 @@ export const StudentRow = ({
           studentId={student.id}
           structureId={structureId}
           absence={absence}
+          onClick={onOpenAbsence}
         />
       )}
       <div className="register-student__actions">

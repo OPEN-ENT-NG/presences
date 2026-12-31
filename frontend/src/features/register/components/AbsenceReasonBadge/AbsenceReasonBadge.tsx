@@ -10,13 +10,15 @@ interface AbsenceReasonBadgeProps {
   studentId: string;
   structureId: string;
   absence: RegisterEvent;
+  onClick: () => void;
 }
 
-/** The reason of an absence, or that it has none. */
+/** The reason of an absence, or that it has none: opens the absence. */
 export const AbsenceReasonBadge = ({
   studentId,
   structureId,
   absence,
+  onClick,
 }: AbsenceReasonBadgeProps) => {
   const { t } = useTranslation('presences');
   // "Multiple reasons": no reason for a single absence, like in the back
@@ -41,14 +43,20 @@ export const AbsenceReasonBadge = ({
 
   return (
     <div className="absence-reason">
-      <Badge
-        variant={{ type: 'status', level: 'danger' }}
-        className="absence-reason__badge"
+      <button
+        type="button"
+        className="absence-reason__button"
         title={label}
-        data-testid={`presences-badge-absence-reason-${studentId}`}
+        onClick={onClick}
+        data-testid={`presences-button-absence-reason-${studentId}`}
       >
-        {label}
-      </Badge>
+        <Badge
+          variant={{ type: 'status', level: 'danger' }}
+          className="absence-reason__badge"
+        >
+          {label}
+        </Badge>
+      </button>
     </div>
   );
 };

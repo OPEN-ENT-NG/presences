@@ -6,8 +6,16 @@
   min-width: 8rem;
 }
 
-.absence-reason__badge {
+.absence-reason__button {
+  display: flex;
+  min-width: 0;
   max-width: 34rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.absence-reason__badge {
   overflow: hidden;
   text-overflow: ellipsis;
 }
