@@ -42,6 +42,7 @@ export const eventHandlers = [
     return HttpResponse.json({ id: event.id }, { status: 201 });
   }),
 
+  // Before "/events/:id", which matches it too
   http.put(`${baseUrl}/events/reason`, async ({ request }) => {
     const body = (await request.json()) as EventsReasonPayload;
     body.events.forEach(({ id }) => {
@@ -52,6 +53,21 @@ export const eventHandlers = [
       );
     });
     return HttpResponse.json({ status: 'ok' });
+  }),
+
+  // Edit a lateness: only its end and its reason are updated
+  http.put(`${baseUrl}/events/:id`, async ({ params, request }) => {
+    const id = Number(params.id);
+    const student = studentWithEvent(id);
+    if (!student) {
+      return new HttpResponse(null, { status: 500 });
+    }
+    const { end_date, reason_id = null } =
+      (await request.json()) as EventPayload;
+    student.events = student.events.map((event) =>
+      event.id === id ? { ...event, end_date, reason_id } : event,
+    );
+    return new HttpResponse(null, { status: 204 });
   }),
 
   // Delete an event

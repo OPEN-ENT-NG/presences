@@ -1,5 +1,4 @@
 .event-card {
-  overflow: hidden;
   border: 2px solid var(--event-card-border-color);
   border-radius: var(--primitive-border-radius-xl);
   background-color: var(--event-card-background-color);
@@ -9,6 +8,12 @@
   --event-card-background-color: var(--color-support-danger-200);
   --event-card-border-color: var(--primitive-danger-300);
   --event-card-icon-color: var(--color-support-danger-700);
+}
+
+.event-card--lateness {
+  --event-card-background-color: var(--primitive-pink-200);
+  --event-card-border-color: var(--primitive-pink-300);
+  --event-card-icon-color: var(--primitive-pink-700);
 }
 
 .event-card__header {
@@ -44,5 +49,8 @@
   padding: var(--primitive-spacer-8) var(--primitive-spacer-16)
     var(--primitive-spacer-12);
   border-top: 1px solid var(--event-card-background-color);
+  /* Not clipped by the card, whose fields open popups: inside its 2px border */
+  border-radius: 0 0 calc(var(--primitive-border-radius-xl) - 2px)
+    calc(var(--primitive-border-radius-xl) - 2px);
   background-color: var(--primitive-white);
 }

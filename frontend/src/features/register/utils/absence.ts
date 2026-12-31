@@ -1,27 +1,8 @@
-import {
-  EventType,
-  Register,
-  RegisterEvent,
-  RegisterStudent,
-} from '~/models/register';
+import { EventType, RegisterEvent, RegisterStudent } from '~/models/register';
 
 /** The absence of the student on the register, if any. */
 export const absenceOf = (student: RegisterStudent) =>
   student.events.find((event) => event.type_id === EventType.ABSENCE);
-
-/** The register with the events of one student replaced. */
-export const withStudentEvents = (
-  register: Register,
-  studentId: string,
-  update: (events: RegisterEvent[]) => RegisterEvent[],
-): Register => ({
-  ...register,
-  students: register.students.map((student) =>
-    student.id === studentId
-      ? { ...student, events: update(student.events) }
-      : student,
-  ),
-});
 
 /**
  * The events once the absence is added: like the back, it deletes the

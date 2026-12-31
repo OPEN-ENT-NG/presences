@@ -66,6 +66,9 @@ const RegisterContent = () => {
   const groups = course ? formatCourseGroups(course) : '';
   const period = `presences.register.period.${getDayPeriod(register.start_date)}`;
   const periodLabel = t(period, { date });
+  const modalSubtitle = groups
+    ? t(`${period}.groups`, { date, groups })
+    : periodLabel;
 
   return (
     <div className="register">
@@ -87,6 +90,7 @@ const RegisterContent = () => {
             registerId={registerId}
             structureId={register.structure_id}
             student={student}
+            modalSubtitle={modalSubtitle}
             onOpenAbsence={() => setAbsenceStudentId(student.id)}
           />
         ))}
@@ -97,9 +101,7 @@ const RegisterContent = () => {
         structureId={register.structure_id}
         students={register.students}
         studentId={absenceStudentId}
-        subtitle={
-          groups ? t(`${period}.groups`, { date, groups }) : periodLabel
-        }
+        subtitle={modalSubtitle}
         onClose={() => setAbsenceStudentId(null)}
       />
     </div>

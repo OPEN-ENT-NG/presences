@@ -40,3 +40,20 @@ describe('reasonService.getAbsenceReasons', () => {
     ).rejects.toMatchObject({ name: 'HttpError', status: 403 });
   });
 });
+
+describe('reasonService.getLatenessReasons', () => {
+  test('reads the lateness reasons of the structure', async () => {
+    let params: URLSearchParams | undefined;
+    server.use(
+      http.get(`${baseUrl}/reasons`, ({ request }) => {
+        params = new URL(request.url).searchParams;
+        return HttpResponse.json([]);
+      }),
+    );
+
+    await reasonService.getLatenessReasons('structure-1');
+
+    expect(params?.get('structureId')).toBe('structure-1');
+    expect(params?.get('reasonTypeId')).toBe('2');
+  });
+});

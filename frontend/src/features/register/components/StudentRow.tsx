@@ -14,14 +14,17 @@ interface StudentRowProps {
   registerId: number;
   structureId: string;
   student: RegisterStudent;
+  /** Period and classes of the register, shown in the modals */
+  modalSubtitle: string;
   onOpenAbsence: () => void;
 }
 
 export const StudentRow = ({
   registerId,
-  student,
-  onOpenAbsence,
   structureId,
+  student,
+  modalSubtitle,
+  onOpenAbsence,
 }: StudentRowProps) => {
   const { t } = useTranslation('presences');
   const { mutate } = useStudentAbsence(registerId, student.id);
@@ -79,7 +82,13 @@ export const StudentRow = ({
         />
       </div>
       {isLatenessModalOpen && (
-        <LatenessDepartureModal onClose={() => setIsLatenessModalOpen(false)} />
+        <LatenessDepartureModal
+          registerId={registerId}
+          structureId={structureId}
+          student={student}
+          subtitle={modalSubtitle}
+          onClose={() => setIsLatenessModalOpen(false)}
+        />
       )}
     </li>
   );

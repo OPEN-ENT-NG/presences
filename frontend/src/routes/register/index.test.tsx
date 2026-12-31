@@ -6,6 +6,7 @@ import {
   MOCK_REGISTER_MORNING_ID,
   mockCourses,
 } from '~/mocks/datas/courses';
+import { MOCK_HIDDEN_LATENESS_REASON_ID } from '~/mocks/datas/reasons';
 import {
   mockEvent,
   mockRegisterMorning,
@@ -70,6 +71,14 @@ beforeAll(() => {
     'presences.register.lateness.add': 'Ajouter un retard',
     'presences.register.lateness.edit': 'Modifier le retard',
     'presences.register.lateness.departure.add': 'Ajout d’un retard ou départ',
+    'presences.register.lateness.departure.edit':
+      'Modification d’un retard ou départ',
+    'presences.register.lateness.student': 'Retard [[name]]',
+    'presences.register.lateness.arrival.time': 'Heure d’arrivée',
+    'presences.register.lateness.save.error':
+      'Erreur lors de l’enregistrement du retard',
+    'presences.lateness.reason': 'Motif du retard',
+    'presences.absence.no.reason': 'Sans motif',
     'presences.collective.absences.form.cancel': 'Annuler',
     'presences.collective.absences.form.submit': 'Valider',
   });
@@ -841,5 +850,337 @@ describe('actions menu of a student', () => {
     await latenessDialog();
     const row = screen.getByTestId('presences-row-student-student-5');
     expect(within(row).getByLabelText('Absent')).toBeChecked();
+  });
+});
+
+describe('lateness of a student', () => {
+  const LEA = 'student-1';
+  /** Absent in the mock register. */
+  const JADE = 'student-5';
+  const errorMessage = 'Erreur lors de l’enregistrement du retard';
+
+  const studentOf = (studentId: string) =>
+    mockRegisters[MOCK_REGISTER_MORNING_ID]!.students.find(
+      ({ id }) => id === studentId,
+    )!;
+  const typesOf = (studentId: string) =>
+    studentOf(studentId).events.map(({ type_id }) => type_id);
+
+  const giveLateness = (reasonId: number | null = null) => {
+    studentOf(LEA).events = [
+      mockEvent(MOCK_REGISTER_MORNING_ID, {
+        id: 9600,
+        type_id: EventType.LATENESS,
+        start_date: '2026-10-13T08:30:00',
+        end_date: '2026-10-13T08:40:00',
+        reason_id: reasonId,
+      }),
+    ];
+  };
+
+  /** Every write on the events, then recorded by the mock handlers. */
+  const recordCalls = () => {
+    const calls: { method: string; id?: string; body?: EventPayload }[] = [];
+    server.use(
+      http.post(`${baseUrl}/events`, async ({ request }) => {
+        const body = (await request.clone().json()) as EventPayload;
+        calls.push({ method: 'POST', body });
+      }),
+      http.put(`${baseUrl}/events/:id`, async ({ params, request }) => {
+        const body = (await request.clone().json()) as EventPayload;
+        calls.push({ method: 'PUT', id: params.id as string, body });
+      }),
+      http.delete(`${baseUrl}/events/:id`, ({ params }) => {
+        calls.push({ method: 'DELETE', id: params.id as string });
+      }),
+    );
+    return calls;
+  };
+
+  const openLateness = async (studentId: string) => {
+    fireEvent.click(
+      await screen.findByTestId(`presences-button-actions-${studentId}`),
+    );
+    fireEvent.click(
+      await screen.findByTestId(`presences-button-lateness-${studentId}`),
+    );
+    const dialog = await screen.findByRole('dialog');
+    return {
+      dialog,
+      time: () =>
+        within(dialog).getByRole<HTMLInputElement>('textbox', {
+          name: /^Heure d’arrivée/,
+        }),
+      toggle: within(dialog).getByRole('checkbox', { name: /^Retard / }),
+      submit: within(dialog).getByRole('button', { name: 'Valider' }),
+      reason: () =>
+        within(
+          within(dialog).getByRole('group', { name: 'Motif du retard' }),
+        ).getByRole('combobox'),
+    };
+  };
+  type Modal = Awaited<ReturnType<typeof openLateness>>;
+
+  /** The masked field ignores change events; its time is given on leaving. */
+  const enterTime = (modal: Modal, time: string) => {
+    fireEvent.focus(modal.time());
+    fireEvent.paste(modal.time(), { clipboardData: { getData: () => time } });
+    fireEvent.keyDown(modal.time(), { key: 'Tab', code: 'Tab' });
+    fireEvent.blur(modal.time());
+  };
+
+  const chooseReason = async (modal: Modal, name: string) => {
+    fireEvent.click(modal.reason());
+    fireEvent.click(
+      await within(modal.dialog).findByRole('menuitem', { name }),
+    );
+  };
+
+  const absentChoiceOf = (studentId: string) =>
+    within(
+      screen.getByTestId(`presences-row-student-${studentId}`),
+    ).getByLabelText('Absent');
+
+  it('cannot be confirmed without an arrival time, nor recorded by closing', async () => {
+    const calls = recordCalls();
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const modal = await openLateness(LEA);
+
+    expect(
+      within(modal.dialog).getByText(
+        'Matinée du mardi 13 octobre 2026 des CE1 A',
+      ),
+    ).toBeInTheDocument();
+    expect(modal.toggle).toBeChecked();
+    expect(modal.time()).toHaveValue('');
+    expect(modal.submit).toBeDisabled();
+
+    enterTime(modal, '09:15');
+    expect(modal.submit).toBeEnabled();
+    fireEvent.click(
+      within(modal.dialog).getByRole('button', { name: 'Annuler' }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(calls).toStrictEqual([]);
+  });
+
+  it('records the arrival time and the reason', async () => {
+    const calls = recordCalls();
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const modal = await openLateness(LEA);
+    enterTime(modal, '09:15');
+    await chooseReason(modal, 'Retard de bus');
+
+    fireEvent.click(modal.submit);
+
+    await waitFor(() => expect(typesOf(LEA)).toStrictEqual([2]));
+    expect(calls).toStrictEqual([
+      {
+        method: 'POST',
+        body: {
+          register_id: MOCK_REGISTER_MORNING_ID,
+          student_id: LEA,
+          type_id: EventType.LATENESS,
+          start_date: mockRegisterMorning.start_date,
+          end_date: '2026-10-13T09:15:00',
+          reason_id: 12,
+        },
+      },
+    ]);
+  });
+
+  it('replaces the absence, deleted once the lateness is created', async () => {
+    const [absence] = studentOf(JADE).events;
+    const calls = recordCalls();
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const modal = await openLateness(JADE);
+    enterTime(modal, '09:15');
+
+    fireEvent.click(modal.submit);
+
+    await waitFor(() => expect(absentChoiceOf(JADE)).not.toBeChecked());
+    await waitFor(() => expect(typesOf(JADE)).toStrictEqual([2]));
+    expect(calls.map(({ method, id }) => [method, id])).toStrictEqual([
+      ['POST', undefined],
+      ['DELETE', String(absence!.id)],
+    ]);
+  });
+
+  it('keeps both when the absence cannot be deleted, then retries on confirm', async () => {
+    server.use(
+      http.delete(
+        `${baseUrl}/events/:id`,
+        () => new HttpResponse(null, { status: 500 }),
+        { once: true },
+      ),
+    );
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const first = await openLateness(JADE);
+    enterTime(first, '09:15');
+    fireEvent.click(first.submit);
+
+    expect(await screen.findByText(errorMessage)).toBeInTheDocument();
+    await waitFor(() => expect(absentChoiceOf(JADE)).toBeChecked());
+    expect(typesOf(JADE)).toStrictEqual([1, 2]);
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    const second = await openLateness(JADE);
+    expect(second.time()).toHaveValue('09:15');
+    fireEvent.click(second.submit);
+
+    await waitFor(() => expect(typesOf(JADE)).toStrictEqual([2]));
+    await waitFor(() => expect(absentChoiceOf(JADE)).not.toBeChecked());
+  });
+
+  it('edits the lateness, and can remove its reason', async () => {
+    giveLateness(12);
+    const calls = recordCalls();
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const modal = await openLateness(LEA);
+    expect(modal.dialog).toHaveAccessibleName(
+      'Modification d’un retard ou départ',
+    );
+    expect(modal.time()).toHaveValue('08:40');
+    await waitFor(() =>
+      expect(modal.reason()).toHaveTextContent('Retard de bus'),
+    );
+
+    enterTime(modal, '09:05');
+    await chooseReason(modal, 'Sans motif');
+    fireEvent.click(modal.submit);
+
+    await waitFor(() =>
+      expect(studentOf(LEA).events).toMatchObject([
+        { id: 9600, end_date: '2026-10-13T09:05:00', reason_id: null },
+      ]),
+    );
+    expect(calls).toMatchObject([{ method: 'PUT', id: '9600' }]);
+  });
+
+  it('sends nothing when the lateness is confirmed unchanged', async () => {
+    giveLateness();
+    const calls = recordCalls();
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const modal = await openLateness(LEA);
+
+    fireEvent.click(modal.submit);
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(calls).toStrictEqual([]);
+  });
+
+  it('removes the lateness when it is switched off and confirmed', async () => {
+    giveLateness();
+    const calls = recordCalls();
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const modal = await openLateness(LEA);
+
+    fireEvent.click(modal.toggle);
+    expect(within(modal.dialog).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(calls).toStrictEqual([]);
+    fireEvent.click(modal.submit);
+
+    await waitFor(() => expect(typesOf(LEA)).toStrictEqual([]));
+    expect(calls).toStrictEqual([{ method: 'DELETE', id: '9600' }]);
+  });
+
+  it('has nothing to confirm when switched off without lateness, and keeps the entry', async () => {
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const modal = await openLateness(LEA);
+    enterTime(modal, '09:15');
+
+    fireEvent.click(modal.toggle);
+    expect(modal.submit).toBeDisabled();
+
+    fireEvent.click(modal.toggle);
+    expect(modal.time()).toHaveValue('09:15');
+    expect(modal.submit).toBeEnabled();
+  });
+
+  it('only offers a hidden reason to the lateness that has it', async () => {
+    giveLateness(MOCK_HIDDEN_LATENESS_REASON_ID);
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const late = await openLateness(LEA);
+    await waitFor(() =>
+      expect(late.reason()).toHaveTextContent('Ancien motif de retard'),
+    );
+    fireEvent.click(
+      within(late.dialog).getByRole('button', { name: 'Annuler' }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+
+    const other = await openLateness('student-3');
+    fireEvent.click(other.reason());
+    const reasons = await within(other.dialog).findAllByRole('menuitem');
+    expect(reasons.map(({ textContent }) => textContent)).toStrictEqual([
+      'Sans motif',
+      'Panne de réveil',
+      'Retard de bus',
+    ]);
+  });
+
+  it('edits with its server id a lateness changed before it is created', async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const calls: string[] = [];
+    server.use(
+      http.post(`${baseUrl}/events`, async () => {
+        calls.push('POST');
+        await held;
+      }),
+      http.put(`${baseUrl}/events/:id`, ({ params }) => {
+        calls.push(`PUT ${params.id}`);
+      }),
+    );
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const first = await openLateness(LEA);
+    enterTime(first, '09:15');
+    fireEvent.click(first.submit);
+    await waitFor(() => expect(calls).toStrictEqual(['POST']));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+
+    const second = await openLateness(LEA);
+    enterTime(second, '09:20');
+    fireEvent.click(second.submit);
+    release();
+
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1]).toMatch(/^PUT \d+$/);
+    await waitFor(() =>
+      expect(studentOf(LEA).events).toMatchObject([
+        { type_id: EventType.LATENESS, end_date: '2026-10-13T09:20:00' },
+      ]),
+    );
+  });
+
+  it('goes back to the previous state with an error when the server fails', async () => {
+    server.use(
+      http.post(
+        `${baseUrl}/events`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const modal = await openLateness(JADE);
+    enterTime(modal, '09:15');
+    fireEvent.click(modal.submit);
+
+    expect(await screen.findByText(errorMessage)).toBeInTheDocument();
+    await waitFor(() => expect(absentChoiceOf(JADE)).toBeChecked());
+    expect(typesOf(JADE)).toStrictEqual([1]);
   });
 });
