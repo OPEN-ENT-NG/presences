@@ -6,7 +6,11 @@ import {
   MOCK_REGISTER_MORNING_ID,
   mockCourses,
 } from '~/mocks/datas/courses';
-import { mockRegisterMorning, mockRegisters } from '~/mocks/datas/registers';
+import {
+  mockEvent,
+  mockRegisterMorning,
+  mockRegisters,
+} from '~/mocks/datas/registers';
 import { renderWithRoutes } from '~/mocks/renderWithRoutes';
 import { server } from '~/mocks/server';
 import { act, fireEvent, screen, waitFor, within } from '~/mocks/setup';
@@ -62,6 +66,10 @@ beforeAll(() => {
     'presences.register.period.afternoon.groups':
       'Après-midi du [[date]] des [[groups]]',
     'presences.absence.reason.this': 'Motif de l’absence',
+    'presences.register.student.actions': 'Actions pour [[name]]',
+    'presences.register.lateness.add': 'Ajouter un retard',
+    'presences.register.lateness.edit': 'Modifier le retard',
+    'presences.register.lateness.departure.add': 'Ajout d’un retard ou départ',
     'presences.collective.absences.form.cancel': 'Annuler',
     'presences.collective.absences.form.submit': 'Valider',
   });
@@ -769,5 +777,69 @@ describe('marking a student absent', () => {
 
     expect(await screen.findByText(errorMessage)).toBeInTheDocument();
     expect(lea.absent()).toBeChecked();
+  });
+});
+
+describe('actions menu of a student', () => {
+  const menuButtonOf = (name: string) =>
+    screen.findByRole('button', { name: `Actions pour ${name}` });
+
+  const latenessDialog = () =>
+    screen.findByRole('dialog', { name: 'Ajout d’un retard ou départ' });
+
+  it('opens the lateness modal from the menu, then gives the focus back', async () => {
+    openRegister(MOCK_REGISTER_MORNING_ID);
+    const button = await menuButtonOf('PETIT Léa');
+
+    fireEvent.click(button);
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Ajouter un retard' }),
+    );
+
+    expect(await latenessDialog()).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(button).toHaveFocus();
+  });
+
+  it('offers to edit the lateness of a student who has one', async () => {
+    const lea = mockRegisters[MOCK_REGISTER_MORNING_ID]!.students.find(
+      ({ name }) => name === 'PETIT Léa',
+    )!;
+    lea.events = [
+      mockEvent(MOCK_REGISTER_MORNING_ID, {
+        id: 9600,
+        type_id: EventType.LATENESS,
+        start_date: '2026-10-13T08:30:00',
+        end_date: '2026-10-13T08:40:00',
+      }),
+    ];
+    openRegister(MOCK_REGISTER_MORNING_ID);
+
+    fireEvent.click(await menuButtonOf('PETIT Léa'));
+
+    expect(
+      await screen.findByRole('menuitem', { name: 'Modifier le retard' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Ajouter un retard' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('is available for an absent student and leaves the absence untouched', async () => {
+    openRegister(MOCK_REGISTER_MORNING_ID);
+
+    fireEvent.click(await menuButtonOf('MOREAU Jade'));
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Ajouter un retard' }),
+    );
+
+    await latenessDialog();
+    const row = screen.getByTestId('presences-row-student-student-5');
+    expect(within(row).getByLabelText('Absent')).toBeChecked();
   });
 });

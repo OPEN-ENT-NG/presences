@@ -7,8 +7,9 @@ import {
 } from '@edifice.io/react';
 import { IconError } from '@edifice.io/react/icons';
 import { useQuery } from '@tanstack/react-query';
-import { useId, useLayoutEffect, useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRestoreFocus } from '~/hooks/useRestoreFocus';
 import { RegisterEvent, RegisterStudent } from '~/models/register';
 import { absenceReasonsQueryOptions } from '~/services/queries/reason';
 import { useStudentAbsence } from '../../hooks/useStudentAbsence';
@@ -64,16 +65,6 @@ export const AbsenceModal = ({
       />
     </ModalBeta>
   );
-};
-
-const useRestoreFocus = (isOpen: boolean) => {
-  useLayoutEffect(() => {
-    if (!isOpen) return;
-    const trigger = document.activeElement;
-    return () => {
-      if (trigger instanceof HTMLElement) trigger.focus();
-    };
-  }, [isOpen]);
 };
 
 interface AbsenceFormProps {
