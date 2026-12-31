@@ -4,10 +4,12 @@ import forgoingError from '~/assets/icons/forgoing-error.svg';
 import { RegisterStudent } from '~/models/register';
 import { useStudentAbsence } from '../hooks/useStudentAbsence';
 import { absenceOf } from '../utils/absence';
+import { AbsenceReasonBadge } from './AbsenceReasonBadge/AbsenceReasonBadge';
 import { AbsenceSelector } from './AbsenceSelector/AbsenceSelector';
 
 interface StudentRowProps {
   registerId: number;
+  structureId: string;
   student: RegisterStudent;
   onOpenAbsence: () => void;
 }
@@ -16,6 +18,7 @@ export const StudentRow = ({
   registerId,
   student,
   onOpenAbsence,
+  structureId,
 }: StudentRowProps) => {
   const { t } = useTranslation('presences');
   const { mutate } = useStudentAbsence(registerId, student.id);
@@ -46,6 +49,14 @@ export const StudentRow = ({
           />
         )}
       </div>
+      {absence && (
+        <AbsenceReasonBadge
+          studentId={student.id}
+          structureId={structureId}
+          absence={absence}
+          onClick={onOpenAbsence}
+        />
+      )}
       <div className="register-student__actions">
         <AbsenceSelector
           student={student}
