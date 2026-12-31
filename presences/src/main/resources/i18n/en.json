@@ -221,6 +221,7 @@
   "presences.register.lateness.departure.add": "Add a late arrival or departure",
   "presences.register.lateness.departure.edit": "Edit a late arrival or departure",
   "presences.register.lateness.student": "Late arrival [[name]]",
+  "presences.register.lateness.arrival": "Arrival [[time]]",
   "presences.register.lateness.arrival.time": "Arrival time",
   "presences.register.lateness.save.error": "Error while saving the late arrival",
   "presences.register.student.actions": "Actions for [[name]]",
